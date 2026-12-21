@@ -649,6 +649,13 @@
     // 5. SEZIONE 1: CONSOLE DISPLAY (DOPPIO SCHERMO + BroadcastChannel)
     // =========================================================================
     const displayChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('grimorio_display_channel') : null;
+    if (displayChannel) {
+      displayChannel.onmessage = (e) => {
+        if (e.data && e.data.action === 'player_ready') {
+          displayChannel.postMessage({ action: 'sync', state: currentDisplayState });
+        }
+      };
+    }
     let playerWindow = null;
     let currentDisplayState = { mediaId: null, type: null, name: 'Schermo nero', blackout: false, playing: true, loop: true, muted: true, fade: true };
     const objectUrlCache = new Map();
