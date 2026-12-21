@@ -533,6 +533,19 @@
     });
 
     document.getElementById('btn-open-player-window').onclick = () => {
+      const url = new URL(window.location.href);
+      url.searchParams.set('player', '1');
+      playerWin = window.open(url.toString(), 'GrimorioPlayerScreen', 'width=1280,height=720');
+      if (!playerWin) {
+        showToast('Pop-up bloccato! Consenti i pop-up o usa "Schermo Intero (Qui)".', 'warn');
+        return;
+      }
+      document.getElementById('sidebar-player-status').textContent = 'Aperto';
+      document.getElementById('sidebar-player-status').className = 'text-emerald-400 font-medium';
+      document.getElementById('mobile-player-badge').textContent = 'Display Aperto';
+      setTimeout(broadcastDisplay, 800);
+    };
+
     async function renderMediaInto(layer, blackoutEl, st, directBlob = null) {
       blackoutEl.style.opacity = st.blackout ? '1' : '0';
       if (!st.mediaId) {
