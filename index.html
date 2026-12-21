@@ -287,6 +287,7 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-bgm-loop" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-semibold text-sm transition touch-btn" title="Attiva/disattiva loop della traccia in riproduzione">Loop: ON</button>
               <button id="btn-bgm-playpause" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm transition touch-btn">Play / Pausa</button>
               <button id="btn-bgm-stop" class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-200 text-sm font-medium transition touch-btn">Stop</button>
             </div>
@@ -950,10 +951,31 @@
       renderAudioCategories();
     });
 
+    function updateBgmLoopButton() {
+      const btn = document.getElementById('btn-bgm-loop');
+      if (!btn) return;
+      const isLoop = !appState.autoAdvanceQueue;
+      btn.textContent = isLoop ? 'Loop: ON' : 'Loop: OFF';
+      btn.className = isLoop
+        ? 'px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-semibold text-sm transition touch-btn'
+        : 'px-3.5 py-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-slate-400 font-semibold text-sm transition touch-btn';
+    }
+
+    document.getElementById('btn-bgm-loop').addEventListener('click', () => {
+      appState.autoAdvanceQueue = !appState.autoAdvanceQueue;
+      if (activeBgmAudio) activeBgmAudio.loop = !appState.autoAdvanceQueue;
+      document.getElementById('toggle-auto-advance').checked = appState.autoAdvanceQueue;
+      updateBgmLoopButton();
+      saveState();
+      showToast(!appState.autoAdvanceQueue ? 'Loop traccia attiva: ON' : 'Loop traccia attiva: OFF (passa alla coda)', 'info');
+    });
+
+    updateBgmLoopButton();
     document.getElementById('toggle-auto-advance').checked = !!appState.autoAdvanceQueue;
     document.getElementById('toggle-auto-advance').addEventListener('change', (e) => {
       appState.autoAdvanceQueue = e.target.checked;
       if (activeBgmAudio) activeBgmAudio.loop = !appState.autoAdvanceQueue;
+      updateBgmLoopButton();
       saveState();
       showToast(appState.autoAdvanceQueue ? 'Auto-avanzamento coda attivato (loop singolo disattivato).' : 'Loop singolo traccia riattivato.', 'info');
     });
@@ -1310,191 +1332,20 @@
           if (data.action === 'sync') applyState(data.state);
         }
       });
-    }
 
-    // =========================================================================
-    // 10. AVVIO
-    // =========================================================================
-    window.onload = async function () {
-      await openDB();
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('player') === '1') {
-        initPlayerScreen();
-        return;
-      }
-      const lastTab = localStorage.getItem('grimorio_last_tab') || 'display';
-      switchTab(lastTab);
-      renderDisplayGrid();
-      renderAudioCategories();
-      renderAudioQueue();
-      renderCampaigns();
-      renderLibrary();
-    };
+      // Legge subito l'ultimo stato salvato appena la finestra si apre
+      try {
+        const saved = localStorage.getItem('grimorio_display_sync');
+        if (saved) {
+          const data = JSON.parse(saved);
+          if (data && data.action === 'sync' && data.state) applyState(data.state);
+        }
+      } catch (_) {}
 
-    // =========================================================================
-    // 7. SEZIONE 3: CAMPAGNE, PG & PNG
-    // =========================================================================
-    function renderCampaigns() {
-      const select = document.getElementById('campaign-select');
-      const container = document.getElementById('campaigns-container');
-      if (!select || !container) return;
-
-      if (!appState.campaigns.length) {
-        select.innerHTML = '';
-        container.innerHTML = `<div class="col-span-full border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-500">Nessuna campagna creata.</div>`;
-        return;
-      }
-
-      if (!appState.campaigns.find(c => c.id === appState.activeCampaignId)) {
-        appState.activeCampaignId = appState.campaigns[0].id;
-      }
-
-      select.innerHTML = appState.campaigns.map(c =>
-        `<option value="${c.id}" ${c.id === appState.activeCampaignId ? 'selected' : ''}>${c.name} (${c.system})</option>`
-      ).join('');
-
-      select.onchange = () => {
-        appState.activeCampaignId = select.value;
-        saveState();
-        renderCampaigns();
-      };
-
-      const camp = appState.campaigns.find(c => c.id === appState.activeCampaignId);
-      if (!camp) return;
-
-      const pcsHtml = (camp.pcs || []).map(pc => `
-        <div class="bg-obsidian-950 border border-obsidian-700 rounded-xl p-4 space-y-3">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h4 class="font-bold text-slate-100">${pc.name}</h4>
-              <p class="text-xs text-gold-400">${pc.role || ''}</p>
-            </div>
-            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">PG</span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            ${(pc.stats || []).map(s => `
-              <div class="bg-obsidian-900 border border-obsidian-800 rounded-lg px-2.5 py-1.5 text-center">
-                <div class="text-[10px] text-slate-400">${s.key}</div>
-                <div class="text-xs font-bold text-slate-100">${s.value}</div>
-              </div>
-            `).join('')}
-          </div>
-          <p class="text-xs text-slate-300 leading-relaxed">${pc.notes || ''}</p>
-          <div class="pt-2 border-t border-obsidian-800">
-            <p class="text-[11px] font-semibold text-slate-400 mb-1.5">Inventario (${(pc.inventory || []).length})</p>
-            <div class="flex flex-wrap gap-1.5">
-              ${(pc.inventory || []).map(item => `
-                <span class="px-2 py-1 rounded-lg text-[11px] border ${item.magic ? 'bg-mystic-500/15 border-mystic-500/40 text-mystic-300' : 'bg-obsidian-900 border-obsidian-700 text-slate-300'}">
-                  ${item.name} ×${item.qty}
-                </span>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      const npcsHtml = (camp.npcs || []).map(npc => `
-        <div class="bg-obsidian-950 border border-obsidian-700 rounded-xl p-4 space-y-2">
-          <div class="flex items-start justify-between gap-2">
-            <div>
-              <h4 class="font-bold text-slate-100">${npc.name}</h4>
-              <p class="text-xs text-mystic-400">${npc.role || ''}</p>
-            </div>
-            <span class="px-2 py-0.5 rounded-md bg-mystic-500/15 text-mystic-400 text-[10px] font-semibold">PNG</span>
-          </div>
-          <p class="text-xs text-slate-300 leading-relaxed">${npc.notes || ''}</p>
-        </div>
-      `).join('');
-
-      container.innerHTML = `
-        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-slate-100">Personaggi Giocanti (${(camp.pcs || []).length})</h3>
-          </div>
-          <div class="space-y-3">${pcsHtml || '<p class="text-xs text-slate-500">Nessun PG in questa campagna.</p>'}</div>
-        </div>
-        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-bold text-slate-100">PNG & Alleati (${(camp.npcs || []).length})</h3>
-          </div>
-          <div class="space-y-3">${npcsHtml || '<p class="text-xs text-slate-500">Nessun PNG in questa campagna.</p>'}</div>
-        </div>
-      `;
-    }
-
-    document.getElementById('btn-new-campaign')?.addEventListener('click', () => {
-      const id = uid();
-      appState.campaigns.push({
-        id,
-        name: 'Nuova Campagna ' + (appState.campaigns.length + 1),
-        system: 'Custom / Multi-manuale',
-        pcs: [],
-        npcs: []
-      });
-      appState.activeCampaignId = id;
-      saveState();
-      renderCampaigns();
-      showToast('Nuova campagna creata!', 'success');
-    });
-
-    // =========================================================================
-    // 8. SEZIONE 4: LIBRERIA OFFLINE & OBSIDIAN
-    // =========================================================================
-    document.getElementById('library-file-input')?.addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []);
-      for (const f of files) {
-        await dbPut('libraryFiles', {
-          id: uid(),
-          name: f.name,
-          mime: f.type || 'application/octet-stream',
-          size: f.size,
-          blob: f,
-          addedAt: new Date().toLocaleDateString('it-IT')
-        });
-      }
-      e.target.value = '';
-      showToast(`${files.length} file aggiunti alla Libreria Offline.`, 'success');
-      renderLibrary();
-    });
-
-    async function renderLibrary() {
-      const list = document.getElementById('library-list');
-      if (!list) return;
-      const items = await dbGetAll('libraryFiles');
-      if (!items.length) {
-        list.innerHTML = `<div class="col-span-full border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-500">
-          Nessun documento ancora salvato. Premi <strong>+ Carica File in Libreria</strong> per aggiungere PDF, Word, immagini o note Markdown (.md) di Obsidian.
-        </div>`;
-        return;
-      }
-      list.innerHTML = '';
-      for (const item of items) {
-        const card = document.createElement('div');
-        card.className = 'bg-obsidian-900 border border-obsidian-700 rounded-xl p-4 flex flex-col justify-between gap-3';
-        card.innerHTML = `
-          <div>
-            <p class="text-sm font-semibold text-slate-100 truncate">${item.name}</p>
-            <p class="text-xs text-slate-400 mt-1">${formatBytes(item.size)} • ${item.addedAt || ''}</p>
-          </div>
-          <div class="flex items-center justify-end gap-2">
-            <button data-lib-dl="${item.id}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-xs text-gold-400 font-medium touch-btn">Scarica</button>
-            <button data-lib-del="${item.id}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-red-600/30 text-xs text-slate-400 hover:text-red-300 font-medium touch-btn">Elimina</button>
-          </div>
-        `;
-        card.querySelector('[data-lib-dl]').onclick = async () => {
-          const url = await getCachedUrl('libraryFiles', item);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = item.name;
-          a.click();
-        };
-        card.querySelector('[data-lib-del]').onclick = async () => {
-          if (await showConfirm('Elimina file', `Rimuovere "${item.name}" dalla Libreria Offline?`)) {
-            await dbDelete('libraryFiles', item.id);
-            renderLibrary();
-          }
-        };
-        list.appendChild(card);
+      // Avvisa la Console DM che il secondo schermo è pronto
+      if (displayChannel) displayChannel.postMessage({ action: 'player_ready' });
+      if (window.opener && !window.opener.closed) {
+        try { window.opener.postMessage({ action: 'player_ready' }, '*'); } catch (_) {}
       }
     }
 
