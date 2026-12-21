@@ -158,7 +158,7 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-400">Drive / Obsidian</span>
-          <span class="text-amber-400 font-medium">Da collegare</span>
+          <span id="sidebar-drive-status" class="text-emerald-400 font-medium">Collegato</span>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-400">Firebase Chat</span>
@@ -363,14 +363,46 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-2xl font-bold text-slate-100">Libreria Offline & Obsidian</h2>
-            <p class="text-sm text-slate-400 mt-0.5">Archivio locale unificato (PDF, Word, Note .md, Media) pronto per la sincronizzazione con Google Drive.</p>
+            <p class="text-sm text-slate-400 mt-0.5">Archivio locale unificato (PDF, Word, Note .md, Media) collegato alla tua cartella Obsidian su Google Drive.</p>
           </div>
-          <label class="px-4 py-2.5 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
-            + Carica File in Libreria
-            <input id="library-file-input" type="file" multiple class="hidden" />
-          </label>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-sync-drive" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium flex items-center gap-2 transition touch-btn">
+              ↻ Sincronizza Obsidian (Drive)
+            </button>
+            <button id="btn-new-obsidian-note" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-sm font-semibold flex items-center gap-2 transition touch-btn">
+              + Nuova Nota .md
+            </button>
+            <label class="px-4 py-2.5 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
+              + Carica File Locale
+              <input id="library-file-input" type="file" multiple class="hidden" />
+            </label>
+          </div>
         </div>
 
+        <!-- Pannello Note Obsidian su Google Drive -->
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-emerald-400">Vault Obsidian (Google Drive)</h3>
+            <span id="drive-files-count" class="text-xs text-slate-400">Premi "Sincronizza" per leggere i file</span>
+          </div>
+          <div id="drive-files-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <p class="col-span-full text-xs text-slate-500">Nessun file caricato da Drive in questa sessione.</p>
+          </div>
+        </div>
+
+        <!-- Editor Rapido Markdown -->
+        <div id="obsidian-editor-box" class="hidden bg-obsidian-900 border border-gold-500/40 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <input id="obsidian-note-name" type="text" placeholder="nome_nota.md" class="bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-gold-400 flex-1 min-w-[200px]" />
+            <div class="flex gap-2">
+              <button id="btn-close-obsidian-editor" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-slate-300 touch-btn">Chiudi</button>
+              <button id="btn-save-obsidian-note" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-semibold touch-btn">Salva su Obsidian (Drive)</button>
+            </div>
+          </div>
+          <textarea id="obsidian-note-content" rows="10" placeholder="Scrivi qui in Markdown..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-3 text-sm text-slate-100 font-mono focus:outline-none focus:border-gold-400"></textarea>
+        </div>
+
+        <h3 class="text-sm font-semibold text-slate-200 pt-2">File salvati in locale (Offline)</h3>
         <div id="library-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <!-- Riempito via JS -->
         </div>
@@ -1458,89 +1490,88 @@
         list.appendChild(card);
       }
     }
-  </script>
 
-  <!-- Integrazione Firebase a zero sprechi (1 solo documento JSON) -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    // =========================================================================
+    // 8b. INTEGRAZIONE OBSIDIAN ↔ GOOGLE DRIVE (Google Apps Script)
+    // =========================================================================
+    const OBSIDIAN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJGKc-bklRTqHLRx32klcVRvUZjHHRDIXXzIJ4t6G2pfHNdP2DxY3Hg2JFQv871AN5vA/exec';
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyBxrsVHnKn6J_apWfwbCPdluKHDPOJil1c",
-      authDomain: "schermo-del-dm.firebaseapp.com",
-      projectId: "schermo-del-dm",
-      storageBucket: "schermo-del-dm.firebasestorage.app",
-      messagingSenderId: "743880750974",
-      appId: "1:743880750974:web:889469ec024f9c0590252f",
-      measurementId: "G-8S8NLXDZJK"
-    };
+    function openObsidianEditor(name = '', content = '') {
+      const box = document.getElementById('obsidian-editor-box');
+      document.getElementById('obsidian-note-name').value = name;
+      document.getElementById('obsidian-note-content').value = content;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
 
-    const statusEl = document.getElementById('sidebar-firebase-status');
-    const fbApp = initializeApp(firebaseConfig);
-    const fbAuth = getAuth(fbApp);
-    const fbDb = getFirestore(fbApp);
-    let currentUser = null;
-
-    // Documento singolo JSON per fare 1 sola lettura/scrittura
-    const STATE_DOC_REF = doc(fbDb, 'grimorio_data', 'stato_principale_json');
-
-    onAuthStateChanged(fbAuth, (user) => {
-      currentUser = user;
-      if (statusEl) {
-        statusEl.textContent = user ? 'Connesso (JSON)' : 'Non connesso';
-        statusEl.className = user ? 'text-emerald-400 font-medium' : 'text-amber-400 font-medium';
-      }
+    document.getElementById('btn-new-obsidian-note')?.addEventListener('click', () => {
+      openObsidianEditor('nuova_nota.md', '# Titolo Nota\n\nScrivi qui i tuoi appunti di campagna...');
     });
 
-    signInAnonymously(fbAuth).catch((err) => {
-      console.warn('Errore login anonimo Firebase:', err);
-      if (statusEl) {
-        statusEl.textContent = 'Attiva Anonimo';
-        statusEl.className = 'text-red-400 font-medium';
-      }
+    document.getElementById('btn-close-obsidian-editor')?.addEventListener('click', () => {
+      document.getElementById('obsidian-editor-box').classList.add('hidden');
     });
 
-    document.getElementById('btn-cloud-push')?.addEventListener('click', async () => {
-      if (!currentUser) {
-        showToast('Attiva "Anonimo" su Firebase Authentication per salvare.', 'warn');
-        return;
-      }
+    document.getElementById('btn-sync-drive')?.addEventListener('click', async () => {
+      const listEl = document.getElementById('drive-files-list');
+      const countEl = document.getElementById('drive-files-count');
+      countEl.textContent = 'Caricamento...';
       try {
-        await setDoc(STATE_DOC_REF, {
-          payload: JSON.stringify(appState),
-          updatedAt: new Date().toISOString()
-        });
-        showToast('Dati salvati sul Cloud (1 sola scrittura JSON)!', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Errore salvataggio Cloud: controlla le Regole di Firestore.', 'error');
-      }
-    });
-
-    document.getElementById('btn-cloud-pull')?.addEventListener('click', async () => {
-      if (!currentUser) {
-        showToast('Attiva "Anonimo" su Firebase Authentication per scaricare.', 'warn');
-        return;
-      }
-      try {
-        const snap = await getDoc(STATE_DOC_REF);
-        if (!snap.exists()) {
-          showToast('Nessun backup trovato sul Cloud. Premi prima "Salva Cloud".', 'info');
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Errore sconosciuto');
+        const files = data.files || [];
+        countEl.textContent = `${files.length} file trovati`;
+        if (!files.length) {
+          listEl.innerHTML = `<p class="col-span-full text-xs text-slate-500">La cartella Obsidian su Drive è vuota.</p>`;
           return;
         }
-        const raw = snap.data().payload;
-        if (raw) {
-          appState = JSON.parse(raw);
-          saveState();
-          renderAudioCategories();
-          renderAudioQueue();
-          renderCampaigns();
-          showToast('Dati aggiornati dal Cloud (1 sola lettura JSON)!', 'success');
-        }
+        listEl.innerHTML = '';
+        files.forEach(f => {
+          const card = document.createElement('div');
+          card.className = 'bg-obsidian-950 border border-obsidian-700 rounded-xl p-3 flex flex-col justify-between gap-2';
+          card.innerHTML = `
+            <div>
+              <p class="text-xs font-semibold text-slate-100 truncate">${f.name}</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">${formatBytes(f.size)}</p>
+            </div>
+            <button class="w-full py-1.5 rounded-lg bg-obsidian-800 hover:bg-emerald-600/30 border border-obsidian-700 text-[11px] text-emerald-300 font-medium touch-btn">Apri / Modifica</button>
+          `;
+          card.querySelector('button').onclick = async () => {
+            showToast(`Apertura di "${f.name}"...`, 'info');
+            try {
+              const r = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=read&fileId=${encodeURIComponent(f.id)}`);
+              const d = await r.json();
+              if (!d.ok) throw new Error(d.error);
+              openObsidianEditor(d.name, d.content);
+            } catch (err) {
+              showToast('Impossibile leggere il file: ' + err.message, 'error');
+            }
+          };
+          listEl.appendChild(card);
+        });
+        showToast(`Sincronizzati ${files.length} file da Obsidian!`, 'success');
       } catch (err) {
-        console.error(err);
-        showToast('Errore lettura Cloud: controlla le Regole di Firestore.', 'error');
+        countEl.textContent = 'Errore';
+        showToast('Errore connessione a Drive: ' + err.message, 'error');
+      }
+    });
+
+    document.getElementById('btn-save-obsidian-note')?.addEventListener('click', async () => {
+      const name = document.getElementById('obsidian-note-name').value.trim();
+      const content = document.getElementById('obsidian-note-content').value;
+      if (!name) return showToast('Inserisci un nome per la nota (es. sessione1.md).', 'warn');
+      try {
+        const res = await fetch(OBSIDIAN_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ name, content })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Errore salvataggio');
+        showToast(`Nota "${data.name}" salvata su Google Drive / Obsidian!`, 'success');
+        document.getElementById('btn-sync-drive').click();
+      } catch (err) {
+        showToast('Errore salvataggio su Drive: ' + err.message, 'error');
       }
     });
   </script>
