@@ -162,7 +162,11 @@
         </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-400">Firebase Chat</span>
-          <span class="text-mystic-400 font-medium">Simulato</span>
+          <span id="sidebar-firebase-status" class="text-mystic-400 font-medium">In attesa...</span>
+        </div>
+        <div class="pt-2 flex gap-2">
+          <button id="btn-cloud-pull" class="flex-1 py-2 px-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-[11px] font-medium text-gold-400 transition touch-btn" title="1 sola lettura JSON">Scarica Cloud</button>
+          <button id="btn-cloud-push" class="flex-1 py-2 px-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-[11px] font-semibold text-obsidian-950 transition touch-btn" title="1 sola scrittura JSON">Salva Cloud</button>
         </div>
       </div>
     </aside>
@@ -1454,6 +1458,91 @@
         list.appendChild(card);
       }
     }
+  </script>
+
+  <!-- Integrazione Firebase a zero sprechi (1 solo documento JSON) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBxrsVHnKn6J_apWfwbCPdluKHDPOJil1c",
+      authDomain: "schermo-del-dm.firebaseapp.com",
+      projectId: "schermo-del-dm",
+      storageBucket: "schermo-del-dm.firebasestorage.app",
+      messagingSenderId: "743880750974",
+      appId: "1:743880750974:web:889469ec024f9c0590252f",
+      measurementId: "G-8S8NLXDZJK"
+    };
+
+    const statusEl = document.getElementById('sidebar-firebase-status');
+    const fbApp = initializeApp(firebaseConfig);
+    const fbAuth = getAuth(fbApp);
+    const fbDb = getFirestore(fbApp);
+    let currentUser = null;
+
+    // Documento singolo JSON per fare 1 sola lettura/scrittura
+    const STATE_DOC_REF = doc(fbDb, 'grimorio_data', 'stato_principale_json');
+
+    onAuthStateChanged(fbAuth, (user) => {
+      currentUser = user;
+      if (statusEl) {
+        statusEl.textContent = user ? 'Connesso (JSON)' : 'Non connesso';
+        statusEl.className = user ? 'text-emerald-400 font-medium' : 'text-amber-400 font-medium';
+      }
+    });
+
+    signInAnonymously(fbAuth).catch((err) => {
+      console.warn('Errore login anonimo Firebase:', err);
+      if (statusEl) {
+        statusEl.textContent = 'Attiva Anonimo';
+        statusEl.className = 'text-red-400 font-medium';
+      }
+    });
+
+    document.getElementById('btn-cloud-push')?.addEventListener('click', async () => {
+      if (!currentUser) {
+        showToast('Attiva "Anonimo" su Firebase Authentication per salvare.', 'warn');
+        return;
+      }
+      try {
+        await setDoc(STATE_DOC_REF, {
+          payload: JSON.stringify(appState),
+          updatedAt: new Date().toISOString()
+        });
+        showToast('Dati salvati sul Cloud (1 sola scrittura JSON)!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Errore salvataggio Cloud: controlla le Regole di Firestore.', 'error');
+      }
+    });
+
+    document.getElementById('btn-cloud-pull')?.addEventListener('click', async () => {
+      if (!currentUser) {
+        showToast('Attiva "Anonimo" su Firebase Authentication per scaricare.', 'warn');
+        return;
+      }
+      try {
+        const snap = await getDoc(STATE_DOC_REF);
+        if (!snap.exists()) {
+          showToast('Nessun backup trovato sul Cloud. Premi prima "Salva Cloud".', 'info');
+          return;
+        }
+        const raw = snap.data().payload;
+        if (raw) {
+          appState = JSON.parse(raw);
+          saveState();
+          renderAudioCategories();
+          renderAudioQueue();
+          renderCampaigns();
+          showToast('Dati aggiornati dal Cloud (1 sola lettura JSON)!', 'success');
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Errore lettura Cloud: controlla le Regole di Firestore.', 'error');
+      }
+    });
   </script>
 </body>
 </html>
