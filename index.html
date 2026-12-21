@@ -1432,6 +1432,30 @@
         showToast('Errore salvataggio su Drive: ' + err.message, 'error');
       }
     });
+
+    // =========================================================================
+    // 10. AVVIO DELL'APPLICAZIONE (Console DM o Secondo Schermo ?player=1)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        await openDB();
+      } catch (err) {
+        console.error('Errore apertura IndexedDB:', err);
+        showToast('Errore nell\'inizializzazione dell\'archivio locale.', 'error');
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('player') === '1') {
+        initPlayerScreen();
+        return;
+      }
+
+      const lastTab = localStorage.getItem('grimorio_last_tab') || 'display';
+      switchTab(lastTab);
+      renderDisplayGrid();
+      renderAudioCategories();
+      renderAudioQueue();
+    });
   </script>
 </body>
 </html>
