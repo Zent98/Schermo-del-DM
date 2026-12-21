@@ -504,9 +504,18 @@
     let playerWin = null;
     let dState = { mediaId: null, type: null, name: 'Schermo nero', blackout: false, playing: true, loop: true, muted: true, fade: true };
 
-    function broadcastDisplay() {
-      const payload = { action: 'sync', state: dState, ts: Date.now() };
-      localStorage.setItem('grimorio_display_sync', JSON.stringify(payload));
+    async function broadcastDisplay() {
+      let blobData = null;
+      if (dState.mediaId) {
+        try {
+          const item = await dbGet('displayMedia', dState.mediaId);
+          if (item && item.blob) blobData = item.blob;
+        } catch (_) {}
+      }
+      const payload = { action: 'sync', state: dState, blob: blobData, ts: Date.now() };
+      try {
+        localStorage.setItem('grimorio_display_sync', JSON.stringify({ action: 'sync', state: dState, ts: payload.ts }));
+      } catch (_) {}
       if (ch) ch.postMessage(payload);
       if (playerWin && !playerWin.closed) {
         try { playerWin.postMessage(payload, '*'); } catch (_) {}
@@ -524,27 +533,27 @@
     });
 
     document.getElementById('btn-open-player-window').onclick = () => {
-      const url = window.location.href.split('?')[0] + '?player=1';
-      playerWin = window.open(url, 'GrimorioPlayer', 'width=1280,height=720');
-      if (playerWin) {
-        showToast('Finestra aperta! Trascinala sul 2° schermo e premi F11.', 'success');
-        setTimeout(broadcastDisplay, 800);
-      } else {
-        showToast('Pop-up bloccato dal browser! Usa "Schermo Intero (Qui)".', 'warn');
-      }
-    };
-
-    async function renderMediaInto(layer, blackoutEl, st) {
+    async function renderMediaInto(layer, blackoutEl, st, directBlob = null) {
       blackoutEl.style.opacity = st.blackout ? '1' : '0';
       if (!st.mediaId) {
         layer.innerHTML = `<p class="text-sm tracking-widest uppercase text-obsidian-600">In attesa del Dungeon Master...</p>`;
         return;
       }
-      const item = await dbGet('displayMedia', st.mediaId);
-      if (!item) return;
-      const url = await getUrl(item);
+      let url = '';
+      let type = st.type;
+      if (directBlob) {
+        url = URL.createObjectURL(directBlob);
+      } else {
+        const item = await dbGet('displayMedia', st.mediaId);
+        if (!item) {
+          layer.innerHTML = `<p class="text-sm text-red-400">Media non trovato nel database locale (${st.name})</p>`;
+          return;
+        }
+        url = await getUrl(item);
+        type = item.type;
+      }
       const draw = () => {
-        if (item.type === 'video') {
+        if (type === 'video') {
           layer.innerHTML = `<video src="${url}" class="w-full h-full object-contain" ${st.loop ? 'loop' : ''} ${st.playing ? 'autoplay' : ''} ${st.muted ? 'muted' : ''}></video>`;
           const v = layer.querySelector('video');
           if (v) st.playing ? v.play().catch(() => {}) : v.pause();
@@ -953,8 +962,8 @@
       const layer = document.getElementById('player-media-layer');
       const black = document.getElementById('player-blackout-overlay');
 
-      if (ch) ch.onmessage = (e) => { if (e.data && e.data.action === 'sync') renderMediaInto(layer, black, e.data.state); };
-      window.addEventListener('message', (e) => { if (e.data && e.data.action === 'sync') renderMediaInto(layer, black, e.data.state); });
+      if (ch) ch.onmessage = (e) => { if (e.data && e.data.action === 'sync') renderMediaInto(layer, black, e.data.state, e.data.blob || null); };
+      window.addEventListener('message', (e) => { if (e.data && e.data.action === 'sync') renderMediaInto(layer, black, e.data.state, e.data.blob || null); });
       window.addEventListener('storage', (e) => {
         if (e.key === 'grimorio_display_sync' && e.newValue) {
           const d = JSON.parse(e.newValue);
