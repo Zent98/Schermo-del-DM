@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1115" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Grimorio DM — Console Privata</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: {
+              950: '#0b0d11',
+              900: '#12151c',
+              800: '#1a1f2b',
+              700: '#252c3d',
+              600: '#353f57',
+            },
+            gold: {
+              400: '#f0b956',
+              500: '#d99b26',
+              600: '#b37b16',
+            },
+            mystic: {
+              400: '#a78bfa',
+              500: '#8b5cf6',
+              600: '#6d28d9',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Scrollbar elegante */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #12151c; }
+    ::-webkit-scrollbar-thumb { background: #252c3d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #353f57; }
+
+    /* Slider volume/crossfade */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #252c3d;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #f0b956;
+      cursor: pointer;
+      box-shadow: 0 0 0 3px rgba(240, 185, 86, 0.2);
+    }
+
+    /* Transizioni morbide */
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Modalità touch-friendly per tablet */
+    .touch-btn {
+      min-height: 44px;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-950 text-slate-100 font-sans antialiased overflow-x-hidden select-none sm:select-auto">
+
+  <!-- Contenitore Toast (sostituisce alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Modal conferma personalizzata (sostituisce confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
+      <h3 id="confirm-title" class="text-lg font-semibold text-gold-400 mb-2">Conferma azione</h3>
+      <p id="confirm-message" class="text-sm text-slate-300 mb-6"></p>
+      <div class="flex justify-end gap-3">
+        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm font-medium touch-btn">Annulla</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-medium touch-btn">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layout principale -->
+  <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Header mobile / tablet -->
+    <header class="lg:hidden bg-obsidian-900 border-b border-obsidian-700 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-500/20 to-mystic-500/20 border border-gold-500/40 flex items-center justify-center">
+          <svg class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold text-slate-100 leading-tight">Grimorio DM</h1>
+          <p class="text-[11px] text-slate-400">Modalità Offline Attiva</p>
+        </div>
+      </div>
+      <span id="mobile-player-badge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-obsidian-800 text-slate-400 border border-obsidian-700">Display Chiuso</span>
+    </header>
+
+    <!-- Sidebar Desktop / Bottom Nav Mobile -->
+    <aside class="hidden lg:flex lg:w-64 lg:flex-col bg-obsidian-900 border-r border-obsidian-700 shrink-0 sticky top-0 h-screen">
+      <div class="p-5 border-b border-obsidian-700 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-mystic-500/20 border border-gold-500/40 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-slate-100">Grimorio DM</h1>
+          <p class="text-xs text-gold-400/90 font-medium">Console Privata v1.0</p>
+        </div>
+      </div>
+
+      <nav class="flex-1 p-3 space-y-1.5 overflow-y-auto">
+        <button data-tab="display" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>
+          <span>Console Display</span>
+        </button>
+        <button data-tab="audio" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Audio Mixer</span>
+        </button>
+        <button data-tab="campaigns" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Campagne & PG</span>
+        </button>
+        <button data-tab="library" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Libreria & Obsidian</span>
+        </button>
+      </nav>
+
+      <!-- Stato connessione -->
+      <div class="p-4 border-t border-obsidian-700 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Archivio Locale</span>
+          <span class="flex items-center gap-1.5 text-emerald-400 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>IndexedDB</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Schermo Giocatori</span>
+          <span id="sidebar-player-status" class="text-slate-400 font-medium">Chiuso</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Drive / Obsidian</span>
+          <span class="text-amber-400 font-medium">Da collegare</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Firebase Chat</span>
+          <span class="text-mystic-400 font-medium">Simulato</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Contenuto principale -->
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-7xl mx-auto w-full">
+
+      <!-- =========================================================
+           SEZIONE 1: CONSOLE DISPLAY (DOPPIO SCHERMO - PC)
+      ========================================================== -->
+      <section id="tab-display" class="tab-panel fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-100">Console Display</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Proietta immagini e video sul monitor rivolto ai giocatori con transizione morbida.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-100 text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
+              <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Carica Immagini / Video
+              <input id="display-file-input" type="file" accept="image/*,video/*" multiple class="hidden" />
+            </label>
+            <button id="btn-open-fullscreen-overlay" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm flex items-center gap-2 shadow-lg shadow-gold-500/20 transition touch-btn">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+              Apri in Schermo Intero (Nessun Pop-up)
+            </button>
+            <button id="btn-open-player-window" class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/40 text-gold-400 font-semibold text-sm flex items-center gap-2 transition touch-btn">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Apri Finestra Esterna (PC Doppio Schermo)
+            </button>
+          </div>
+        </div>
+
+        <!-- Anteprima live & controlli rapidi -->
+        <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+          <div class="xl:col-span-2 bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                <span id="live-indicator" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                In onda sullo Schermo Giocatori
+              </span>
+              <span id="current-media-label" class="text-xs text-gold-400 truncate max-w-[200px] sm:max-w-xs">Schermo nero</span>
+            </div>
+            <div id="master-preview-box" class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-obsidian-700 flex items-center justify-center">
+              <span class="text-slate-600 text-sm">Seleziona un'immagine o un video qui sotto</span>
+            </div>
+          </div>
+
+          <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <h3 class="text-sm font-semibold text-slate-200">Controlli Rapidi</h3>
+              <button id="btn-toggle-blackout" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Mostra / Nascondi (Nero)</span>
+                <span id="blackout-badge" class="text-xs px-2 py-0.5 rounded-md bg-obsidian-950 text-slate-400">Visibile</span>
+              </button>
+              <button id="btn-toggle-play" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Pausa / Play Video</span>
+                <span id="video-play-badge" class="text-xs px-2 py-0.5 rounded-md bg-obsidian-950 text-slate-400">—</span>
+              </button>
+              <button id="btn-toggle-loop" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Loop Video</span>
+                <span id="video-loop-badge" class="text-xs px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400">ON</span>
+              </button>
+              <button id="btn-toggle-mute" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Audio Video (Mute)</span>
+                <span id="video-mute-badge" class="text-xs px-2 py-0.5 rounded-md bg-obsidian-950 text-slate-400">MUTATO</span>
+              </button>
+              <button id="btn-toggle-transition" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Transizione Cambio</span>
+                <span id="transition-badge" class="text-xs px-2 py-0.5 rounded-md bg-mystic-500/20 text-mystic-400">Dissolvenza</span>
+              </button>
+              <button id="btn-focus-player" class="w-full py-3 px-4 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm font-medium flex items-center justify-between transition touch-btn">
+                <span>Sposta in primo piano</span>
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+              </button>
+            </div>
+            <div class="pt-3 border-t border-obsidian-700 text-xs text-slate-400 leading-relaxed">
+              💡 <strong>Suggerimento PC:</strong> trascina la finestra aperta sul secondo schermo e premi <kbd class="px-1.5 py-0.5 rounded bg-obsidian-800 text-slate-200">F11</kbd> per metterla a schermo intero.
+            </div>
+          </div>
+        </div>
+
+        <!-- Griglia Media -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold text-slate-200">Media salvati in locale (<span id="display-count">0</span>)</h3>
+          </div>
+          <div id="display-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+            <!-- Riempito via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SEZIONE 2: AUDIO MIXER & SOUNDBOARD (TABLET)
+      ========================================================== -->
+      <section id="tab-audio" class="tab-panel hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-100">Audio Mixer & Soundboard</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Ottimizzato per Samsung Tab A9+: musica in loop con crossfade e suoni rapidi sovrapposti.</p>
+          </div>
+          <button id="btn-add-audio-cat" class="px-4 py-2.5 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white text-sm font-medium flex items-center gap-2 transition touch-btn">
+            + Nuova Categoria
+          </button>
+        </div>
+
+        <!-- Deck Principale Musica (Loop + Crossfade) -->
+        <div class="bg-gradient-to-br from-obsidian-900 to-obsidian-800 border border-obsidian-700 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <div class="min-w-0">
+                <p class="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">Canale Principale (Loop / Crossfade)</p>
+                <p id="active-bgm-title" class="text-base sm:text-lg font-bold text-slate-100 truncate">Nessuna traccia in riproduzione</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="btn-bgm-playpause" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm transition touch-btn">Play / Pausa</button>
+              <button id="btn-bgm-stop" class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-200 text-sm font-medium transition touch-btn">Stop</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-obsidian-700/70">
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">Volume Principale</span>
+                <span id="bgm-vol-label" class="text-gold-400 font-semibold">80%</span>
+              </div>
+              <input id="bgm-master-volume" type="range" min="0" max="1" step="0.01" value="0.8" class="w-full" />
+            </div>
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-300 font-medium">Durata Crossfade (sfumatura)</span>
+                <span id="crossfade-label" class="text-mystic-400 font-semibold">2.5s</span>
+              </div>
+              <input id="crossfade-duration" type="range" min="0" max="6" step="0.5" value="2.5" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pannello Coda di Riproduzione (Up Next) -->
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+              <h3 class="text-sm font-semibold text-slate-100">Coda di Riproduzione (<span id="audio-queue-count">0</span>)</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+                <input id="toggle-auto-advance" type="checkbox" class="rounded bg-obsidian-950 border-obsidian-600 text-gold-500 focus:ring-gold-500 w-4 h-4" />
+                Auto-avanza coda a fine traccia
+              </label>
+              <button id="btn-clear-queue" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-red-600/30 border border-obsidian-700 hover:border-red-500/50 text-xs text-slate-300 hover:text-red-300 transition touch-btn">Svuota coda</button>
+            </div>
+          </div>
+          <div id="audio-queue-list" class="space-y-2">
+            <p class="text-xs text-slate-500 text-center py-3">La coda è vuota. Premi <strong>+ Coda</strong> su un brano per tenerlo pronto qui.</p>
+          </div>
+        </div>
+
+        <!-- Categorie impilate / espandibili -->
+        <div id="audio-categories-container" class="space-y-4">
+          <!-- Riempito via JS -->
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SEZIONE 3: CAMPAGNE, PG & PNG
+      ========================================================== -->
+      <section id="tab-campaigns" class="tab-panel hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-100">Campagne, PG & PNG</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Gestisci più manuali, schede personaggio flessibili, relazioni e inventario rapido.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <select id="campaign-select" class="bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-gold-400 touch-btn"></select>
+            <button id="btn-new-campaign" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm transition touch-btn">+ Nuova Campagna</button>
+          </div>
+        </div>
+
+        <div id="campaigns-container" class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <!-- Riempito via JS -->
+        </div>
+      </section>
+
+      <!-- =========================================================
+           SEZIONE 4: LIBRERIA OFFLINE & OBSIDIAN
+      ========================================================== -->
+      <section id="tab-library" class="tab-panel hidden fade-in space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-2xl font-bold text-slate-100">Libreria Offline & Obsidian</h2>
+            <p class="text-sm text-slate-400 mt-0.5">Archivio locale unificato (PDF, Word, Note .md, Media) pronto per la sincronizzazione con Google Drive.</p>
+          </div>
+          <label class="px-4 py-2.5 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
+            + Carica File in Libreria
+            <input id="library-file-input" type="file" multiple class="hidden" />
+          </label>
+        </div>
+
+        <div id="library-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Riempito via JS -->
+        </div>
+      </section>
+
+      <!-- =========================================================
+       SCHERMO GIOCATORI OVERLAY (Nessun Pop-up)
+  ========================================================== -->
+  <div id="fullscreen-overlay-screen" class="hidden fixed inset-0 bg-black z-[180] flex items-center justify-center overflow-hidden group">
+    <div id="overlay-media-layer" class="w-full h-full flex items-center justify-center transition-opacity duration-500 ease-in-out opacity-100">
+      <div class="text-center text-obsidian-600 select-none">
+        <p class="text-sm tracking-widest uppercase">In attesa del Dungeon Master...</p>
+      </div>
+    </div>
+    <div id="overlay-blackout" class="fixed inset-0 bg-black transition-opacity duration-500 pointer-events-none opacity-0"></div>
+    <button id="btn-close-fullscreen-overlay" class="fixed top-4 right-4 z-[190] px-4 py-2 rounded-xl bg-black/60 hover:bg-black/90 border border-white/20 text-white text-xs font-medium opacity-30 group-hover:opacity-100 focus:opacity-100 transition touch-btn backdrop-blur-sm">
+      Esci (ESC)
+    </button>
+  </div>
+
+  <!-- =========================================================
+       SCHERMO GIOCATORI (quando aperto con ?player=1)
+  ========================================================== -->
+  <div id="player-screen" class="hidden fixed inset-0 bg-black z-[200] flex items-center justify-center overflow-hidden">
+    <div id="player-media-layer" class="w-full h-full flex items-center justify-center transition-opacity duration-500 ease-in-out opacity-100">
+      <div class="text-center text-obsidian-600 select-none">
+        <p class="text-sm tracking-widest uppercase">In attesa del Dungeon Master...</p>
+      </div>
+    </div>
+    <div id="player-blackout-overlay" class="fixed inset-0 bg-black transition-opacity duration-500 pointer-events-none opacity-0"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GESTIONE INDEXEDDB (salvataggio file binari pesanti offline)
+    // =========================================================================
+    const DB_NAME = 'GrimorioDM_DB';
+    const DB_VERSION = 1;
+    let db = null;
+
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('displayMedia')) {
+            database.createObjectStore('displayMedia', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('audioFiles')) {
+            database.createObjectStore('audioFiles', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('libraryFiles')) {
+            database.createObjectStore('libraryFiles', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbGet(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(id);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    function dbDelete(storeName, id) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    // =========================================================================
+    // 2. UTILITY UI (Toast & Conferma senza alert/confirm)
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'border-obsidian-600 bg-obsidian-900 text-slate-100',
+        success: 'border-emerald-500/50 bg-obsidian-900 text-emerald-300',
+        warn: 'border-gold-500/50 bg-obsidian-900 text-gold-400',
+        error: 'border-red-500/50 bg-obsidian-900 text-red-300'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto border rounded-xl px-4 py-3 text-sm shadow-2xl fade-in ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    function showConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.getElementById('confirm-ok').onclick = null;
+          document.getElementById('confirm-cancel').onclick = null;
+          resolve(val);
+        };
+        document.getElementById('confirm-ok').onclick = () => cleanup(true);
+        document.getElementById('confirm-cancel').onclick = () => cleanup(false);
+      });
+    }
+
+    function uid() {
+      return 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const k = 1024;
+      const sizes = ['B', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+    }
+
+    // =========================================================================
+    // 3. STATO PERSISTENTE (localStorage) + DATI DEMO
+    // =========================================================================
+    const defaultState = {
+      audioQueue: [],
+      autoAdvanceQueue: false,
+      audioCategories: [
+        { id: 'cat_taverna', name: 'Taverna & Città', mode: 'bgm', volume: 0.8, open: true, tracks: [] },
+        { id: 'cat_combat', name: 'Combattimento', mode: 'bgm', volume: 0.85, open: true, tracks: [] },
+        { id: 'cat_dungeon', name: 'Dungeon & Atmosfera', mode: 'bgm', volume: 0.75, open: false, tracks: [] },
+        { id: 'cat_sfx', name: 'Effetti Rapidi (One-shot)', mode: 'sfx', volume: 0.9, open: true, tracks: [] }
+      ],
+      campaigns: [
+        {
+          id: 'camp_demo',
+          name: 'La Corona di Cenere',
+          system: 'D&D 5e / Custom',
+          pcs: [
+            {
+              id: 'pc_demo_1',
+              name: 'Aldric Valen',
+              role: 'Paladino Umano • Liv 5',
+              stats: [
+                { key: 'PF', value: '42 / 42' },
+                { key: 'CA', value: '18' },
+                { key: 'FOR', value: '16 (+3)' },
+                { key: 'CAR', value: '15 (+2)' }
+              ],
+              notes: 'Cerca la reliquia perduta nel monastero di Vallebruma. Ha un debito d\'onore con la gilda dei mercanti.',
+              linkedNpcIds: ['npc_demo_1'],
+              inventory: [
+                { id: 'inv_1', name: 'Spada Lunga d\'Argento', qty: 1, magic: true },
+                { id: 'inv_2', name: 'Pozione di Cura', qty: 3, magic: true },
+                { id: 'inv_3', name: 'Corda di canapa (15m)', qty: 1, magic: false }
+              ]
+            }
+          ],
+          npcs: [
+            {
+              id: 'npc_demo_1',
+              name: 'Maestro Corvo (Locandiere)',
+              role: 'Ex avventuriero • Alleato ambiguo',
+              notes: 'Gestisce la Taverna della Luna Spezzata. Conosce i passaggi segreti sotto le mura.',
+              linkedPcIds: ['pc_demo_1']
+            }
+          ]
+        }
+      ],
+      activeCampaignId: 'camp_demo',
+      sentMessages: [
+        {
+          id: 'msg_demo',
+          targetName: 'Aldric Valen',
+          type: 'Indizio',
+          content: 'Sul retro della medaglia compare inciso il simbolo del Sole Nero.',
+          time: 'Demo'
+        }
+      ]
+    };
+
+    let appState = JSON.parse(localStorage.getItem('grimorio_dm_state') || 'null') || defaultState;
+    if (!Array.isArray(appState.audioQueue)) appState.audioQueue = [];
+    if (typeof appState.autoAdvanceQueue !== 'boolean') appState.autoAdvanceQueue = false;
+    function saveState() {
+      localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
+    }
+
+    // =========================================================================
+    // 4. NAVIGAZIONE A SCHEDE
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn ${
+          active
+            ? 'bg-gradient-to-r from-gold-500/20 to-transparent text-gold-400 border border-gold-500/30'
+            : 'text-slate-400 hover:text-slate-100 hover:bg-obsidian-800 border border-transparent'
+        }`;
+      });
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-medium transition ${
+          active ? 'text-gold-400 bg-gold-500/10' : 'text-slate-400'
+        }`;
+      });
+      localStorage.setItem('grimorio_last_tab', tabName);
+    }
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // 5. SEZIONE 1: CONSOLE DISPLAY (DOPPIO SCHERMO + BroadcastChannel)
+    // =========================================================================
+    const displayChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('grimorio_display_channel') : null;
+    let playerWindow = null;
+    let currentDisplayState = { mediaId: null, type: null, name: 'Schermo nero', blackout: false, playing: true, loop: true, muted: true, fade: true };
+    const objectUrlCache = new Map();
+
+    function broadcastDisplay(payload) {
+      if (displayChannel) displayChannel.postMessage(payload);
+      if (playerWindow && !playerWindow.closed) {
+        try { playerWindow.postMessage(payload, '*'); } catch (_) {}
+      }
+      localStorage.setItem('grimorio_display_sync', JSON.stringify({ ...payload, ts: Date.now() }));
+      updateOverlayScreen();
+    }
+
+    function updatePlayerStatusBadge() {
+      const open = playerWindow && !playerWindow.closed;
+      const side = document.getElementById('sidebar-player-status');
+      const mob = document.getElementById('mobile-player-badge');
+      if (side) {
+        side.textContent = open ? 'Aperto' : 'Chiuso';
+        side.className = open ? 'text-emerald-400 font-medium' : 'text-slate-400 font-medium';
+      }
+      if (mob) {
+        mob.textContent = open ? 'Display Attivo' : 'Display Chiuso';
+        mob.className = open
+          ? 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+          : 'px-2.5 py-1 rounded-full text-[11px] font-medium bg-obsidian-800 text-slate-400 border border-obsidian-700';
+      }
+    }
+
+    document.getElementById('btn-open-player-window').addEventListener('click', () => {
+      const url = window.location.href.split('?')[0] + '?player=1';
+      playerWindow = window.open(url, 'GrimorioPlayerScreen', 'width=1280,height=720,menubar=no,toolbar=no,location=no,status=no');
+      if (playerWindow) {
+        showToast('Finestra esterna aperta! Trascinala sul secondo monitor e premi F11.', 'success');
+        setTimeout(() => {
+          broadcastDisplay({ action: 'sync', state: currentDisplayState });
+          updatePlayerStatusBadge();
+        }, 700);
+      } else {
+        showToast('Pop-up bloccato dal browser! Usa il tasto "Apri in Schermo Intero (Nessun Pop-up)" oppure consenti i pop-up nelle impostazioni del sito.', 'warn');
+      }
+    });
+
+    async function updateOverlayScreen() {
+      const overlay = document.getElementById('fullscreen-overlay-screen');
+      if (!overlay || overlay.classList.contains('hidden')) return;
+      const layer = document.getElementById('overlay-media-layer');
+      const blackout = document.getElementById('overlay-blackout');
+      blackout.style.opacity = currentDisplayState.blackout ? '1' : '0';
+      if (!currentDisplayState.mediaId) {
+        layer.innerHTML = `<div class="text-center text-obsidian-600 select-none"><p class="text-sm tracking-widest uppercase">In attesa del Dungeon Master...</p></div>`;
+        return;
+      }
+      const item = await dbGet('displayMedia', currentDisplayState.mediaId);
+      if (!item) return;
+      const url = await getCachedUrl('displayMedia', item);
+      const renderContent = () => {
+        if (item.type === 'video') {
+          layer.innerHTML = `<video id="ov-vid" src="${url}" class="w-full h-full object-contain" ${currentDisplayState.loop ? 'loop' : ''} ${currentDisplayState.playing ? 'autoplay' : ''} ${currentDisplayState.muted ? 'muted' : ''}></video>`;
+          const v = document.getElementById('ov-vid');
+          if (v) currentDisplayState.playing ? v.play().catch(() => {}) : v.pause();
+        } else {
+          layer.innerHTML = `<img src="${url}" class="w-full h-full object-contain" />`;
+        }
+        layer.style.opacity = '1';
+      };
+      if (currentDisplayState.fade) {
+        layer.style.opacity = '0';
+        setTimeout(renderContent, 250);
+      } else {
+        layer.style.opacity = '1';
+        renderContent();
+      }
+    }
+
+    function openFullscreenOverlay() {
+      const overlay = document.getElementById('fullscreen-overlay-screen');
+      overlay.classList.remove('hidden');
+      updateOverlayScreen();
+      if (overlay.requestFullscreen) {
+        overlay.requestFullscreen().catch(() => {});
+      }
+    }
+
+    function closeFullscreenOverlay() {
+      const overlay = document.getElementById('fullscreen-overlay-screen');
+      overlay.classList.add('hidden');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.getElementById('btn-open-fullscreen-overlay').addEventListener('click', openFullscreenOverlay);
+    document.getElementById('btn-close-fullscreen-overlay').addEventListener('click', closeFullscreenOverlay);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeFullscreenOverlay();
+    });
+    setInterval(updatePlayerStatusBadge, 2000);
+
+    document.getElementById('display-file-input').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const file of files) {
+        const isVideo = file.type.startsWith('video/');
+        const item = {
+          id: uid(),
+          name: file.name,
+          mime: file.type,
+          type: isVideo ? 'video' : 'image',
+          size: file.size,
+          blob: file
+        };
+        await dbPut('displayMedia', item);
+      }
+      e.target.value = '';
+      showToast(`${files.length} file caricati nella Console Display.`, 'success');
+      renderDisplayGrid();
+    });
+
+    async function getCachedUrl(storeName, item) {
+      if (objectUrlCache.has(item.id)) return objectUrlCache.get(item.id);
+      const url = URL.createObjectURL(item.blob);
+      objectUrlCache.set(item.id, url);
+      return url;
+    }
+
+    async function renderDisplayGrid() {
+      const items = await dbGetAll('displayMedia');
+      document.getElementById('display-count').textContent = items.length;
+      const grid = document.getElementById('display-grid');
+      if (!items.length) {
+        grid.innerHTML = `<div class="col-span-full border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-500">
+          Nessun media caricato. Premi <strong>"Carica Immagini / Video"</strong> qui sopra per popolare la console.
+        </div>`;
+        return;
+      }
+      grid.innerHTML = '';
+      for (const item of items) {
+        const url = await getCachedUrl('displayMedia', item);
+        const active = currentDisplayState.mediaId === item.id;
+        const card = document.createElement('div');
+        card.className = `group relative bg-obsidian-900 rounded-xl overflow-hidden border transition cursor-pointer ${
+          active ? 'border-gold-400 ring-2 ring-gold-500/30' : 'border-obsidian-700 hover:border-obsidian-500'
+        }`;
+        card.innerHTML = `
+          <div class="aspect-video bg-black relative overflow-hidden">
+            ${item.type === 'video'
+              ? `<video src="${url}" class="w-full h-full object-cover" muted></video><span class="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-black/70 text-[10px] font-semibold text-gold-400">VIDEO</span>`
+              : `<img src="${url}" alt="${item.name}" class="w-full h-full object-cover" />`
+            }
+            <button data-del="${item.id}" class="absolute top-2 right-2 w-7 h-7 rounded-lg bg-black/70 hover:bg-red-600 text-white text-xs opacity-0 group-hover:opacity-100 transition flex items-center justify-center" title="Elimina">✕</button>
+          </div>
+          <div class="p-2.5 flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-200 truncate">${item.name}</span>
+          </div>
+        `;
+        card.addEventListener('click', (e) => {
+          if (e.target.dataset.del) return;
+          sendMediaToDisplay(item, url);
+        });
+        card.querySelector('[data-del]').addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (await showConfirm('Elimina media', `Rimuovere "${item.name}" dalla Console Display?`)) {
+            await dbDelete('displayMedia', item.id);
+            renderDisplayGrid();
+          }
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    function sendMediaToDisplay(item, url) {
+      currentDisplayState = {
+        ...currentDisplayState,
+        mediaId: item.id,
+        type: item.type,
+        name: item.name,
+        blackout: false,
+        playing: true
+      };
+      updateMasterPreview(url);
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+      renderDisplayGrid();
+      showToast(`In onda: ${item.name}`, 'info');
+    }
+
+    function updateMasterPreview(url) {
+      const box = document.getElementById('master-preview-box');
+      const label = document.getElementById('current-media-label');
+      const ind = document.getElementById('live-indicator');
+      const playBadge = document.getElementById('video-play-badge');
+      const blackBadge = document.getElementById('blackout-badge');
+
+      label.textContent = currentDisplayState.blackout ? 'SCHERMO NERO' : currentDisplayState.name;
+      ind.className = `w-2.5 h-2.5 rounded-full ${currentDisplayState.mediaId && !currentDisplayState.blackout ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'}`;
+      blackBadge.textContent = currentDisplayState.blackout ? 'Nascosto' : 'Visibile';
+      blackBadge.className = `text-xs px-2 py-0.5 rounded-md ${currentDisplayState.blackout ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'}`;
+      playBadge.textContent = currentDisplayState.type === 'video' ? (currentDisplayState.playing ? 'In play' : 'Pausa') : '—';
+
+      if (!currentDisplayState.mediaId || currentDisplayState.blackout) {
+        box.innerHTML = `<span class="text-slate-600 text-sm">${currentDisplayState.blackout ? 'Schermo Nero attivo' : 'Seleziona un media'}</span>`;
+        return;
+      }
+      if (currentDisplayState.type === 'video') {
+        box.innerHTML = `<video id="master-vid" src="${url}" class="w-full h-full object-contain" ${currentDisplayState.loop ? 'loop' : ''} ${currentDisplayState.playing ? 'autoplay' : ''} ${currentDisplayState.muted ? 'muted' : ''}></video>`;
+      } else {
+        box.innerHTML = `<img src="${url}" class="w-full h-full object-contain" />`;
+      }
+    }
+
+    document.getElementById('btn-toggle-blackout').addEventListener('click', async () => {
+      currentDisplayState.blackout = !currentDisplayState.blackout;
+      const item = currentDisplayState.mediaId ? await dbGet('displayMedia', currentDisplayState.mediaId) : null;
+      const url = item ? await getCachedUrl('displayMedia', item) : '';
+      updateMasterPreview(url);
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+    });
+
+    document.getElementById('btn-toggle-play').addEventListener('click', () => {
+      if (currentDisplayState.type !== 'video') return;
+      currentDisplayState.playing = !currentDisplayState.playing;
+      const vid = document.getElementById('master-vid');
+      if (vid) currentDisplayState.playing ? vid.play() : vid.pause();
+      document.getElementById('video-play-badge').textContent = currentDisplayState.playing ? 'In play' : 'Pausa';
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+    });
+
+    document.getElementById('btn-toggle-loop').addEventListener('click', () => {
+      currentDisplayState.loop = !currentDisplayState.loop;
+      const badge = document.getElementById('video-loop-badge');
+      badge.textContent = currentDisplayState.loop ? 'ON' : 'OFF';
+      badge.className = `text-xs px-2 py-0.5 rounded-md ${currentDisplayState.loop ? 'bg-emerald-500/20 text-emerald-400' : 'bg-obsidian-950 text-slate-400'}`;
+      const vid = document.getElementById('master-vid');
+      if (vid) vid.loop = currentDisplayState.loop;
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+    });
+
+    document.getElementById('btn-toggle-mute').addEventListener('click', () => {
+      currentDisplayState.muted = !currentDisplayState.muted;
+      const badge = document.getElementById('video-mute-badge');
+      badge.textContent = currentDisplayState.muted ? 'MUTATO' : 'AUDIO ON';
+      badge.className = `text-xs px-2 py-0.5 rounded-md ${currentDisplayState.muted ? 'bg-obsidian-950 text-slate-400' : 'bg-emerald-500/20 text-emerald-400'}`;
+      const vid = document.getElementById('master-vid');
+      if (vid) vid.muted = currentDisplayState.muted;
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+    });
+
+    document.getElementById('btn-toggle-transition').addEventListener('click', () => {
+      currentDisplayState.fade = !currentDisplayState.fade;
+      const badge = document.getElementById('transition-badge');
+      badge.textContent = currentDisplayState.fade ? 'Dissolvenza' : 'Istantanea';
+      badge.className = `text-xs px-2 py-0.5 rounded-md ${currentDisplayState.fade ? 'bg-mystic-500/20 text-mystic-400' : 'bg-gold-500/20 text-gold-400'}`;
+      broadcastDisplay({ action: 'sync', state: currentDisplayState });
+    });
+
+    document.getElementById('btn-focus-player').addEventListener('click', () => {
+      if (playerWindow && !playerWindow.closed) playerWindow.focus();
+      else showToast('Lo Schermo Giocatori non è aperto.', 'warn');
+    });
+
+    // =========================================================================
+    // 6. SEZIONE 2: AUDIO MIXER & SOUNDBOARD (Crossfade reale)
+    // =========================================================================
+    let activeBgmAudio = null;
+    let activeBgmTrackId = null;
+    let fadeInterval = null;
+    let bgmMasterVol = 0.8;
+    let crossfadeSec = 2.5;
+
+    document.getElementById('bgm-master-volume').addEventListener('input', (e) => {
+      bgmMasterVol = parseFloat(e.target.value);
+      document.getElementById('bgm-vol-label').textContent = Math.round(bgmMasterVol * 100) + '%';
+      if (activeBgmAudio) activeBgmAudio.volume = bgmMasterVol;
+    });
+
+    document.getElementById('crossfade-duration').addEventListener('input', (e) => {
+      crossfadeSec = parseFloat(e.target.value);
+      document.getElementById('crossfade-label').textContent = crossfadeSec.toFixed(1) + 's';
+    });
+
+    document.getElementById('btn-bgm-playpause').addEventListener('click', () => {
+      if (!activeBgmAudio) return showToast('Seleziona prima una traccia musicale.', 'warn');
+      if (activeBgmAudio.paused) activeBgmAudio.play();
+      else activeBgmAudio.pause();
+    });
+
+    document.getElementById('btn-bgm-stop').addEventListener('click', () => {
+      if (!activeBgmAudio) return;
+      activeBgmAudio.pause();
+      activeBgmAudio.currentTime = 0;
+      activeBgmTrackId = null;
+      document.getElementById('active-bgm-title').textContent = 'Nessuna traccia in riproduzione';
+      renderAudioCategories();
+    });
+
+    document.getElementById('toggle-auto-advance').checked = !!appState.autoAdvanceQueue;
+    document.getElementById('toggle-auto-advance').addEventListener('change', (e) => {
+      appState.autoAdvanceQueue = e.target.checked;
+      if (activeBgmAudio) activeBgmAudio.loop = !appState.autoAdvanceQueue;
+      saveState();
+      showToast(appState.autoAdvanceQueue ? 'Auto-avanzamento coda attivato (loop singolo disattivato).' : 'Loop singolo traccia riattivato.', 'info');
+    });
+
+    document.getElementById('btn-clear-queue').addEventListener('click', () => {
+      if (!appState.audioQueue.length) return;
+      appState.audioQueue = [];
+      saveState();
+      renderAudioQueue();
+      showToast('Coda di riproduzione svuotata.', 'info');
+    });
+
+    function addToAudioQueue(catId, trackId) {
+      const cat = appState.audioCategories.find(c => c.id === catId);
+      const track = cat?.tracks.find(t => t.id === trackId);
+      if (!track) return;
+      appState.audioQueue.push({ qid: uid(), catId, trackId, name: track.name });
+      saveState();
+      renderAudioQueue();
+      showToast(`"${track.name}" aggiunta alla coda.`, 'success');
+    }
+
+    function playNextFromQueue() {
+      if (!appState.audioQueue.length) return;
+      const next = appState.audioQueue.shift();
+      saveState();
+      renderAudioQueue();
+      const cat = appState.audioCategories.find(c => c.id === next.catId);
+      const track = cat?.tracks.find(t => t.id === next.trackId);
+      if (cat && track) playBgmWithCrossfade(track, cat.volume);
+    }
+
+    function renderAudioQueue() {
+      const countEl = document.getElementById('audio-queue-count');
+      const listEl = document.getElementById('audio-queue-list');
+      if (!countEl || !listEl) return;
+      countEl.textContent = appState.audioQueue.length;
+      if (!appState.audioQueue.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 text-center py-3">La coda è vuota. Premi <strong>+ Coda</strong> su un brano per tenerlo pronto qui.</p>`;
+        return;
+      }
+      listEl.innerHTML = appState.audioQueue.map((item, idx) => {
+        const cat = appState.audioCategories.find(c => c.id === item.catId);
+        const track = cat?.tracks.find(t => t.id === item.trackId);
+        const displayName = track ? track.name : item.name;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="text-xs font-bold text-gold-400 w-5 text-center">${idx + 1}</span>
+              <span class="text-sm text-slate-200 truncate">${displayName}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button data-q-play="${item.qid}" class="px-2.5 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-[11px] font-semibold touch-btn" title="Riproduci subito con crossfade">Riproduci</button>
+              <button data-q-up="${idx}" ${idx === 0 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 disabled:opacity-30 text-xs text-slate-200 touch-btn" title="Sposta su">↑</button>
+              <button data-q-down="${idx}" ${idx === appState.audioQueue.length - 1 ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 disabled:opacity-30 text-xs text-slate-200 touch-btn" title="Sposta giù">↓</button>
+              <button data-q-del="${item.qid}" class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-red-600/40 text-xs text-slate-400 hover:text-red-300 touch-btn" title="Rimuovi dalla coda">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-q-play]').forEach(b => b.onclick = () => {
+        const idx = appState.audioQueue.findIndex(x => x.qid === b.dataset.qPlay);
+        if (idx === -1) return;
+        const [item] = appState.audioQueue.splice(idx, 1);
+        saveState();
+        renderAudioQueue();
+        const cat = appState.audioCategories.find(c => c.id === item.catId);
+        const track = cat?.tracks.find(t => t.id === item.trackId);
+        if (cat && track) playBgmWithCrossfade(track, cat.volume);
+      });
+      listEl.querySelectorAll('[data-q-up]').forEach(b => b.onclick = () => {
+        const i = parseInt(b.dataset.qUp, 10);
+        if (i <= 0) return;
+        [appState.audioQueue[i - 1], appState.audioQueue[i]] = [appState.audioQueue[i], appState.audioQueue[i - 1]];
+        saveState(); renderAudioQueue();
+      });
+      listEl.querySelectorAll('[data-q-down]').forEach(b => b.onclick = () => {
+        const i = parseInt(b.dataset.qDown, 10);
+        if (i >= appState.audioQueue.length - 1) return;
+        [appState.audioQueue[i], appState.audioQueue[i + 1]] = [appState.audioQueue[i + 1], appState.audioQueue[i]];
+        saveState(); renderAudioQueue();
+      });
+      listEl.querySelectorAll('[data-q-del]').forEach(b => b.onclick = () => {
+        appState.audioQueue = appState.audioQueue.filter(x => x.qid !== b.dataset.qDel);
+        saveState(); renderAudioQueue();
+      });
+    }
+
+    async function playBgmWithCrossfade(track, catVolume) {
+      const record = await dbGet('audioFiles', track.id);
+      if (!record) return showToast('File audio non trovato in locale.', 'error');
+      const url = await getCachedUrl('audioFiles', record);
+      const targetVol = Math.min(1, bgmMasterVol * (catVolume ?? 1));
+
+      const newAudio = new Audio(url);
+      newAudio.loop = !appState.autoAdvanceQueue;
+      newAudio.onended = () => {
+        if (appState.autoAdvanceQueue && appState.audioQueue.length > 0) {
+          playNextFromQueue();
+        }
+      };
+      newAudio.volume = crossfadeSec > 0 ? 0 : targetVol;
+      await newAudio.play();
+
+      const oldAudio = activeBgmAudio;
+      activeBgmAudio = newAudio;
+      activeBgmTrackId = track.id;
+      document.getElementById('active-bgm-title').textContent = track.name;
+      renderAudioCategories();
+
+      if (fadeInterval) clearInterval(fadeInterval);
+      if (crossfadeSec <= 0) {
+        if (oldAudio) { oldAudio.pause(); oldAudio.src = ''; }
+        return;
+      }
+
+      const steps = 25;
+      const stepMs = (crossfadeSec * 1000) / steps;
+      const oldStartVol = oldAudio ? oldAudio.volume : 0;
+      let count = 0;
+
+      fadeInterval = setInterval(() => {
+        count++;
+        const ratio = count / steps;
+        newAudio.volume = Math.min(1, targetVol * ratio);
+        if (oldAudio) oldAudio.volume = Math.max(0, oldStartVol * (1 - ratio));
+        if (count >= steps) {
+          clearInterval(fadeInterval);
+          if (oldAudio) { oldAudio.pause(); oldAudio.src = ''; }
+        }
+      }, stepMs);
+    }
+
+    async function playSfxOneShot(track, catVolume) {
+      const record = await dbGet('audioFiles', track.id);
+      if (!record) return showToast('File audio non trovato.', 'error');
+      const url = await getCachedUrl('audioFiles', record);
+      const sfx = new Audio(url);
+      sfx.volume = Math.min(1, catVolume ?? 0.9);
+      sfx.play();
+    }
+
+    document.getElementById('btn-add-audio-cat').addEventListener('click', () => {
+      const id = uid();
+      appState.audioCategories.push({
+        id,
+        name: 'Nuova Categoria Audio',
+        mode: 'bgm',
+        volume: 0.85,
+        open: true,
+        tracks: []
+      });
+      saveState();
+      renderAudioCategories();
+      showToast('Nuova categoria aggiunta.', 'success');
+    });
+
+    function renderAudioCategories() {
+      const container = document.getElementById('audio-categories-container');
+      container.innerHTML = '';
+
+      appState.audioCategories.forEach((cat) => {
+        const card = document.createElement('div');
+        card.className = 'bg-obsidian-900 border border-obsidian-700 rounded-2xl overflow-hidden';
+        card.innerHTML = `
+          <div class="p-4 flex flex-wrap items-center justify-between gap-3 bg-obsidian-800/60">
+            <div class="flex items-center gap-3 flex-1 min-w-[200px]">
+              <button data-toggle="${cat.id}" class="text-slate-400 hover:text-gold-400 text-sm font-bold w-6">${cat.open ? '▼' : '▶'}</button>
+              <input data-rename="${cat.id}" value="${cat.name}" class="bg-transparent font-semibold text-slate-100 text-sm sm:text-base focus:outline-none focus:border-b focus:border-gold-400 flex-1" />
+              <select data-mode="${cat.id}" class="bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1 text-xs text-slate-300">
+                <option value="bgm" ${cat.mode === 'bgm' ? 'selected' : ''}>Loop / Crossfade</option>
+                <option value="sfx" ${cat.mode === 'sfx' ? 'selected' : ''}>Effetti Rapidi</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-3">
+              <div class="flex items-center gap-2 w-28">
+                <span class="text-[11px] text-slate-400">Vol</span>
+                <input data-vol="${cat.id}" type="range" min="0" max="1" step="0.05" value="${cat.volume}" class="w-full" />
+              </div>
+              <label class="px-3 py-1.5 rounded-xl bg-obsidian-950 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-medium text-gold-400 cursor-pointer touch-btn flex items-center">
+                + Audio
+                <input data-upload="${cat.id}" type="file" accept="audio/*" multiple class="hidden" />
+              </label>
+              <button data-delcat="${cat.id}" class="text-slate-500 hover:text-red-400 text-sm px-1" title="Elimina categoria">✕</button>
+            </div>
+          </div>
+          ${cat.open ? `
+            <div class="p-4">
+              ${cat.tracks.length === 0
+                ? `<p class="text-xs text-slate-500 text-center py-4">Nessuna traccia caricata. Premi <strong>+ Audio</strong> per aggiungere MP3, WAV o OGG.</p>`
+                : cat.mode === 'sfx'
+                  ? `<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                      ${cat.tracks.map(t => `
+                        <div class="relative p-3.5 rounded-xl bg-obsidian-800 hover:bg-mystic-600/30 border border-obsidian-600 hover:border-mystic-400 transition flex items-start justify-between gap-2">
+                          <button data-play-sfx="${cat.id}|${t.id}" class="text-left flex-1 min-w-0 active:scale-95 transition touch-btn">
+                            <span class="text-xs font-semibold text-slate-100 block truncate">${t.name}</span>
+                            <span class="text-[10px] text-mystic-400">One-shot</span>
+                          </button>
+                          <button data-edit-track="${cat.id}|${t.id}" class="w-8 h-8 rounded-lg bg-obsidian-950/70 hover:bg-obsidian-700 text-xs text-slate-300 shrink-0 touch-btn" title="Rinomina titolo">✏️</button>
+                        </div>
+                      `).join('')}
+                    </div>`
+                  : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      ${cat.tracks.map(t => `
+                        <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2 transition ${
+                          activeBgmTrackId === t.id
+                            ? 'bg-gold-500/15 border-gold-400 text-gold-300'
+                            : 'bg-obsidian-800/70 hover:bg-obsidian-800 border-obsidian-700 text-slate-200'
+                        }">
+                          <button data-play-bgm="${cat.id}|${t.id}" class="flex-1 min-w-0 text-left flex items-center justify-between gap-2 px-1 touch-btn">
+                            <span class="text-sm font-medium truncate">${t.name}</span>
+                            <span class="text-[11px] shrink-0">${activeBgmTrackId === t.id ? '● IN ONDA' : '▶'}</span>
+                          </button>
+                          <button data-add-queue="${cat.id}|${t.id}" class="px-2.5 py-1.5 rounded-lg bg-obsidian-950 hover:bg-gold-500 hover:text-obsidian-950 border border-obsidian-600 text-[11px] font-semibold shrink-0 transition touch-btn" title="Aggiungi alla coda">+ Coda</button>
+                          <button data-edit-track="${cat.id}|${t.id}" class="w-8 h-8 rounded-lg bg-obsidian-950 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-300 shrink-0 touch-btn" title="Rinomina titolo">✏️</button>
+                        </div>
+                      `).join('')}
+                    </div>`
+              }
+            </div>
+          ` : ''}
+        `;
+        container.appendChild(card);
+      });
+
+      // Eventi
+      container.querySelectorAll('[data-toggle]').forEach(b => b.onclick = () => {
+        const c = appState.audioCategories.find(x => x.id === b.dataset.toggle);
+        c.open = !c.open; saveState(); renderAudioCategories();
+      });
+      container.querySelectorAll('[data-rename]').forEach(i => i.onchange = () => {
+        const c = appState.audioCategories.find(x => x.id === i.dataset.rename);
+        c.name = i.value; saveState();
+      });
+      container.querySelectorAll('[data-mode]').forEach(s => s.onchange = () => {
+        const c = appState.audioCategories.find(x => x.id === s.dataset.mode);
+        c.mode = s.value; saveState(); renderAudioCategories();
+      });
+      container.querySelectorAll('[data-vol]').forEach(r => r.oninput = () => {
+        const c = appState.audioCategories.find(x => x.id === r.dataset.vol);
+        c.volume = parseFloat(r.value); saveState();
+      });
+      container.querySelectorAll('[data-delcat]').forEach(b => b.onclick = async () => {
+        if (await showConfirm('Elimina categoria', 'Vuoi eliminare questa categoria audio?')) {
+          appState.audioCategories = appState.audioCategories.filter(x => x.id !== b.dataset.delcat);
+          saveState(); renderAudioCategories();
+        }
+      });
+      container.querySelectorAll('[data-upload]').forEach(inp => inp.onchange = async (e) => {
+        const cat = appState.audioCategories.find(x => x.id === inp.dataset.upload);
+        const files = Array.from(e.target.files || []);
+        for (const f of files) {
+          const id = uid();
+          await dbPut('audioFiles', { id, name: f.name, blob: f });
+          cat.tracks.push({ id, name: f.name.replace(/\.[^/.]+$/, '') });
+        }
+        saveState();
+        renderAudioCategories();
+        showToast(`${files.length} tracce caricate in "${cat.name}".`, 'success');
+      });
+      container.querySelectorAll('[data-play-bgm]').forEach(b => b.onclick = () => {
+        const [cid, tid] = b.dataset.playBgm.split('|');
+        const c = appState.audioCategories.find(x => x.id === cid);
+        const t = c.tracks.find(x => x.id === tid);
+        playBgmWithCrossfade(t, c.volume);
+      });
+      container.querySelectorAll('[data-play-sfx]').forEach(b => b.onclick = () => {
+        const [cid, tid] = b.dataset.playSfx.split('|');
+        const c = appState.audioCategories.find(x => x.id === cid);
+        const t = c.tracks.find(x => x.id === tid);
+        playSfxOneShot(t, c.volume);
+      });
+      container.querySelectorAll('[data-add-queue]').forEach(b => b.onclick = () => {
+        const [cid, tid] = b.dataset.addQueue.split('|');
+        addToAudioQueue(cid, tid);
+      });
+      container.querySelectorAll('[data-edit-track]').forEach(b => b.onclick = () => {
+        const [cid, tid] = b.dataset.editTrack.split('|');
+        const c = appState.audioCategories.find(x => x.id === cid);
+        const t = c?.tracks.find(x => x.id === tid);
+        if (!t) return;
+        const wrap = b.closest('div');
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = t.name;
+        input.className = 'w-full bg-obsidian-950 border border-gold-400 rounded-lg px-2 py-1 text-xs sm:text-sm text-slate-100 focus:outline-none';
+        const saveTitle = () => {
+          const val = input.value.trim();
+          if (val) {
+            t.name = val;
+            appState.audioQueue.forEach(q => { if (q.trackId === t.id) q.name = val; });
+            if (activeBgmTrackId === t.id) document.getElementById('active-bgm-title').textContent = val;
+            saveState();
+            renderAudioQueue();
+            showToast(`Titolo aggiornato: "${val}"`, 'success');
+          }
+          renderAudioCategories();
+        };
+        input.onblur = saveTitle;
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter') saveTitle();
+          if (e.key === 'Escape') renderAudioCategories();
+        };
+        wrap.innerHTML = '';
+        wrap.appendChild(input);
+        input.focus();
+        input.select();
+      });
+    }
+
+    // =========================================================================
+    // 9. MODALITÀ SCHERMO GIOCATORI (?player=1)
+    // =========================================================================
+    async function initPlayerScreen() {
+      document.getElementById('app-shell').classList.add('hidden');
+      const screen = document.getElementById('player-screen');
+      screen.classList.remove('hidden');
+
+      const layer = document.getElementById('player-media-layer');
+      const blackout = document.getElementById('player-blackout-overlay');
+
+      async function applyState(st) {
+        blackout.style.opacity = st.blackout ? '1' : '0';
+        if (!st.mediaId) return;
+        const item = await dbGet('displayMedia', st.mediaId);
+        if (!item) return;
+        const url = await getCachedUrl('displayMedia', item);
+
+        layer.style.opacity = '0';
+        setTimeout(() => {
+          if (item.type === 'video') {
+            layer.innerHTML = `<video id="p-vid" src="${url}" class="w-full h-full object-contain" ${st.loop ? 'loop' : ''} ${st.playing ? 'autoplay' : ''} ${st.muted ? 'muted' : ''}></video>`;
+            const v = document.getElementById('p-vid');
+            if (v) st.playing ? v.play().catch(()=>{}) : v.pause();
+          } else {
+            layer.innerHTML = `<img src="${url}" class="w-full h-full object-contain" />`;
+          }
+          layer.style.opacity = '1';
+        }, st.fade === false ? 0 : 250);
+      }
+
+      if (displayChannel) {
+        displayChannel.onmessage = (e) => {
+          if (e.data && e.data.action === 'sync') applyState(e.data.state);
+        };
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.action === 'sync') applyState(e.data.state);
+      });
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'grimorio_display_sync' && e.newValue) {
+          const data = JSON.parse(e.newValue);
+          if (data.action === 'sync') applyState(data.state);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 10. AVVIO
+    // =========================================================================
+    window.onload = async function () {
+      await openDB();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('player') === '1') {
+        initPlayerScreen();
+        return;
+      }
+      const lastTab = localStorage.getItem('grimorio_last_tab') || 'display';
+      switchTab(lastTab);
+      renderDisplayGrid();
+      renderAudioCategories();
+      renderAudioQueue();
+      renderCampaigns();
+      renderLibrary();
+    };
+
+    // =========================================================================
+    // 7. SEZIONE 3: CAMPAGNE, PG & PNG
+    // =========================================================================
+    function renderCampaigns() {
+      const select = document.getElementById('campaign-select');
+      const container = document.getElementById('campaigns-container');
+      if (!select || !container) return;
+
+      if (!appState.campaigns.length) {
+        select.innerHTML = '';
+        container.innerHTML = `<div class="col-span-full border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-500">Nessuna campagna creata.</div>`;
+        return;
+      }
+
+      if (!appState.campaigns.find(c => c.id === appState.activeCampaignId)) {
+        appState.activeCampaignId = appState.campaigns[0].id;
+      }
+
+      select.innerHTML = appState.campaigns.map(c =>
+        `<option value="${c.id}" ${c.id === appState.activeCampaignId ? 'selected' : ''}>${c.name} (${c.system})</option>`
+      ).join('');
+
+      select.onchange = () => {
+        appState.activeCampaignId = select.value;
+        saveState();
+        renderCampaigns();
+      };
+
+      const camp = appState.campaigns.find(c => c.id === appState.activeCampaignId);
+      if (!camp) return;
+
+      const pcsHtml = (camp.pcs || []).map(pc => `
+        <div class="bg-obsidian-950 border border-obsidian-700 rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-slate-100">${pc.name}</h4>
+              <p class="text-xs text-gold-400">${pc.role || ''}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">PG</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            ${(pc.stats || []).map(s => `
+              <div class="bg-obsidian-900 border border-obsidian-800 rounded-lg px-2.5 py-1.5 text-center">
+                <div class="text-[10px] text-slate-400">${s.key}</div>
+                <div class="text-xs font-bold text-slate-100">${s.value}</div>
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${pc.notes || ''}</p>
+          <div class="pt-2 border-t border-obsidian-800">
+            <p class="text-[11px] font-semibold text-slate-400 mb-1.5">Inventario (${(pc.inventory || []).length})</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${(pc.inventory || []).map(item => `
+                <span class="px-2 py-1 rounded-lg text-[11px] border ${item.magic ? 'bg-mystic-500/15 border-mystic-500/40 text-mystic-300' : 'bg-obsidian-900 border-obsidian-700 text-slate-300'}">
+                  ${item.name} ×${item.qty}
+                </span>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      const npcsHtml = (camp.npcs || []).map(npc => `
+        <div class="bg-obsidian-950 border border-obsidian-700 rounded-xl p-4 space-y-2">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-slate-100">${npc.name}</h4>
+              <p class="text-xs text-mystic-400">${npc.role || ''}</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-md bg-mystic-500/15 text-mystic-400 text-[10px] font-semibold">PNG</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${npc.notes || ''}</p>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-100">Personaggi Giocanti (${(camp.pcs || []).length})</h3>
+          </div>
+          <div class="space-y-3">${pcsHtml || '<p class="text-xs text-slate-500">Nessun PG in questa campagna.</p>'}</div>
+        </div>
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-slate-100">PNG & Alleati (${(camp.npcs || []).length})</h3>
+          </div>
+          <div class="space-y-3">${npcsHtml || '<p class="text-xs text-slate-500">Nessun PNG in questa campagna.</p>'}</div>
+        </div>
+      `;
+    }
+
+    document.getElementById('btn-new-campaign')?.addEventListener('click', () => {
+      const id = uid();
+      appState.campaigns.push({
+        id,
+        name: 'Nuova Campagna ' + (appState.campaigns.length + 1),
+        system: 'Custom / Multi-manuale',
+        pcs: [],
+        npcs: []
+      });
+      appState.activeCampaignId = id;
+      saveState();
+      renderCampaigns();
+      showToast('Nuova campagna creata!', 'success');
+    });
+
+    // =========================================================================
+    // 8. SEZIONE 4: LIBRERIA OFFLINE & OBSIDIAN
+    // =========================================================================
+    document.getElementById('library-file-input')?.addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      for (const f of files) {
+        await dbPut('libraryFiles', {
+          id: uid(),
+          name: f.name,
+          mime: f.type || 'application/octet-stream',
+          size: f.size,
+          blob: f,
+          addedAt: new Date().toLocaleDateString('it-IT')
+        });
+      }
+      e.target.value = '';
+      showToast(`${files.length} file aggiunti alla Libreria Offline.`, 'success');
+      renderLibrary();
+    });
+
+    async function renderLibrary() {
+      const list = document.getElementById('library-list');
+      if (!list) return;
+      const items = await dbGetAll('libraryFiles');
+      if (!items.length) {
+        list.innerHTML = `<div class="col-span-full border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-500">
+          Nessun documento ancora salvato. Premi <strong>+ Carica File in Libreria</strong> per aggiungere PDF, Word, immagini o note Markdown (.md) di Obsidian.
+        </div>`;
+        return;
+      }
+      list.innerHTML = '';
+      for (const item of items) {
+        const card = document.createElement('div');
+        card.className = 'bg-obsidian-900 border border-obsidian-700 rounded-xl p-4 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <p class="text-sm font-semibold text-slate-100 truncate">${item.name}</p>
+            <p class="text-xs text-slate-400 mt-1">${formatBytes(item.size)} • ${item.addedAt || ''}</p>
+          </div>
+          <div class="flex items-center justify-end gap-2">
+            <button data-lib-dl="${item.id}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-xs text-gold-400 font-medium touch-btn">Scarica</button>
+            <button data-lib-del="${item.id}" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-red-600/30 text-xs text-slate-400 hover:text-red-300 font-medium touch-btn">Elimina</button>
+          </div>
+        `;
+        card.querySelector('[data-lib-dl]').onclick = async () => {
+          const url = await getCachedUrl('libraryFiles', item);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = item.name;
+          a.click();
+        };
+        card.querySelector('[data-lib-del]').onclick = async () => {
+          if (await showConfirm('Elimina file', `Rimuovere "${item.name}" dalla Libreria Offline?`)) {
+            await dbDelete('libraryFiles', item.id);
+            renderLibrary();
+          }
+        };
+        list.appendChild(card);
+      }
+    }
+  </script>
+</body>
+</html>
