@@ -408,6 +408,8 @@
           <!-- Riempito via JS -->
         </div>
       </section>
+    </main>
+  </div>
 
       <!-- =========================================================
        SCHERMO GIOCATORI OVERLAY (Nessun Pop-up)
@@ -657,6 +659,11 @@
         }
       };
     }
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.action === 'player_ready') {
+        broadcastDisplay({ action: 'sync', state: currentDisplayState });
+      }
+    });
     let playerWindow = null;
     let currentDisplayState = { mediaId: null, type: null, name: 'Schermo nero', blackout: false, playing: true, loop: true, muted: true, fade: true };
     const objectUrlCache = new Map();
@@ -1452,9 +1459,9 @@
 
       const lastTab = localStorage.getItem('grimorio_last_tab') || 'display';
       switchTab(lastTab);
-      renderDisplayGrid();
-      renderAudioCategories();
-      renderAudioQueue();
+      try { renderDisplayGrid(); } catch (e) { console.error(e); }
+      try { renderAudioCategories(); } catch (e) { console.error(e); }
+      try { renderAudioQueue(); } catch (e) { console.error(e); }
     });
   </script>
 </body>
