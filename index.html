@@ -159,7 +159,8 @@
         </button>
         <button data-tab="library" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all touch-btn">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-          <span>Libreria & Obsidian</span>
+          <span class="flex-1 text-left">Libreria & Obsidian</span>
+          <span id="sidebar-msg-badge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">0</span>
         </button>
         <div class="pt-3 mt-3 border-t border-obsidian-700/80 space-y-2">
           <button id="btn-open-toolkit-desktop" class="w-full flex items-center justify-between gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-mystic-600/30 to-gold-500/20 hover:from-mystic-600/45 hover:to-gold-500/30 border border-mystic-500/40 text-slate-100 text-sm font-semibold transition-all touch-btn">
@@ -384,6 +385,7 @@
           </div>
           <div class="flex flex-wrap gap-1.5 bg-obsidian-900 border border-obsidian-700 p-1 rounded-2xl">
             <button data-lib-sub="board" class="lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 touch-btn">🔒/📢 Info Giocatori</button>
+            <button data-lib-sub="chat" class="lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white touch-btn flex items-center gap-1.5">💬 Messaggi & PG <span id="dm-chat-sub-badge" class="hidden px-1.5 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-bold">0</span></button>
             <button data-lib-sub="obsidian" class="lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white touch-btn">🟣 Obsidian Integrato</button>
             <button data-lib-sub="offline" class="lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white touch-btn">📦 File Offline</button>
           </div>
@@ -443,6 +445,51 @@
           </div>
         </div>
 
+        <!-- SUB-SEZIONE A2: MESSAGGI MASTER <-> GIOCATORI, PRESENZE E NUOVI PG CREATI DA TELEFONO -->
+        <div id="lib-sub-chat" class="lib-sub-panel hidden space-y-4">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+            <!-- Colonna sinistra: PG in uso & Nuovi PG inviati dai giocatori -->
+            <div class="xl:col-span-5 space-y-4">
+              <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <h3 class="font-bold text-gold-400 text-sm">🟢 PG in Sessione (Disponibilità)</h3>
+                    <p class="text-[11px] text-slate-400">I PG in uso appaiono come "Non disponibile (🔒)" agli altri giocatori.</p>
+                  </div>
+                  <button id="btn-dm-refresh-hub" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-xs text-slate-200 touch-btn">↻</button>
+                </div>
+                <div id="dm-occupied-pcs-list" class="space-y-2"></div>
+              </div>
+
+              <div class="bg-obsidian-900 border border-mystic-500/40 rounded-2xl p-4 space-y-3">
+                <div>
+                  <h3 class="font-bold text-mystic-300 text-sm">✨ Nuovi PG Creati dai Giocatori</h3>
+                  <p class="text-[11px] text-slate-400">Quando un giocatore crea un PG dal telefono appare qui pronto da importare.</p>
+                </div>
+                <div id="dm-player-created-pcs-list" class="space-y-2"></div>
+              </div>
+            </div>
+
+            <!-- Colonna destra: Chat Privata / Broadcast con i Giocatori -->
+            <div class="xl:col-span-7 bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 flex flex-col min-h-[460px] max-h-[620px]">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-obsidian-800">
+                <div>
+                  <h3 class="font-bold text-emerald-400 text-sm">💬 Messaggi con i Giocatori</h3>
+                  <p class="text-[11px] text-slate-400">Ogni messaggio inviato fa arrivare subito una notifica sul telefono del destinatario.</p>
+                </div>
+                <select id="dm-chat-target" class="bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-xs text-slate-100 min-w-[170px]">
+                  <option value="all">📢 Tutti i Giocatori</option>
+                </select>
+              </div>
+              <div id="dm-chat-messages" class="flex-1 overflow-y-auto py-3 space-y-2.5 pr-1"></div>
+              <div class="pt-3 border-t border-obsidian-800 flex gap-2">
+                <input id="dm-chat-input" type="text" placeholder="Scrivi un messaggio segreto o un annuncio..." class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100" />
+                <button id="btn-dm-chat-send" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm touch-btn">Invia</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- SUB-SEZIONE B: WORKSPACE OBSIDIAN INTEGRATO -->
         <div id="lib-sub-obsidian" class="lib-sub-panel hidden">
           <div id="obsidian-workspace-shell" class="bg-obsidian-900 border border-mystic-500/40 rounded-2xl overflow-hidden shadow-2xl">
@@ -451,14 +498,21 @@
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-1 rounded-lg bg-mystic-600/30 border border-mystic-500/50 text-mystic-300 text-xs font-bold">🟣 Obsidian Vault</span>
                 <button id="btn-load-vault-folders" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold touch-btn">↻ Sincronizza Vault</button>
+                <button id="btn-obs-quick-open" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-mystic-500/40 text-mystic-200 text-xs font-semibold touch-btn" title="Cerca e apri nota al volo (Ctrl+K)">⌘ Rapido (Ctrl+K)</button>
                 <button id="btn-new-obsidian-note" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold touch-btn">+ Nuova Nota</button>
                 <button id="btn-create-drive-folder" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">+ Cartella</button>
                 <button id="btn-link-folder-to-campaign" class="px-3 py-1.5 rounded-lg bg-mystic-600/25 hover:bg-mystic-600/40 border border-mystic-500/40 text-xs text-mystic-200 touch-btn">🔗 Collega a Campagna</button>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] text-slate-400 hidden sm:inline">Link indicizzati: <strong id="vault-keywords-count" class="text-gold-400">0</strong></span>
+                <button id="btn-obs-open-native" class="px-3 py-1.5 rounded-lg bg-mystic-600/25 hover:bg-mystic-600/45 border border-mystic-500/40 text-xs text-mystic-200 touch-btn" title="Apri questa nota nell'app Obsidian sul dispositivo">↗ App Obsidian</button>
                 <button id="btn-obs-toggle-expand" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">⛶ Espandi</button>
               </div>
+            </div>
+
+            <!-- Barra Schede Multiple (Tabs stile Obsidian) -->
+            <div id="obs-tabs-bar" class="bg-obsidian-950/90 border-b border-obsidian-800 px-2 py-1.5 flex items-center gap-1.5 overflow-x-auto">
+              <span class="text-[11px] text-slate-500 px-2">Nessuna scheda aperta — seleziona una nota a sinistra</span>
             </div>
 
             <!-- Corpo Workspace: Sidebar Vault + Area Note -->
@@ -496,6 +550,7 @@
                       <button data-obs-mode="preview" class="obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300">Lettura</button>
                       <button data-obs-mode="split" class="obs-mode-btn px-2.5 py-1 rounded-lg bg-mystic-600 text-white font-semibold">Divisa</button>
                       <button data-obs-mode="edit" class="obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300">Modifica</button>
+                      <button data-obs-mode="graph" class="obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300">🕸️ Grafo</button>
                     </div>
                     <button id="btn-obs-send-to-board" class="px-2.5 py-1.5 rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 text-xs font-semibold" title="Crea riquadrino Privato in Bacheca">🔒 → Info</button>
                     <button id="btn-confirm-link-obsidian" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold touch-btn">Salva & Collega [[...]]</button>
@@ -536,6 +591,18 @@
                   <div id="obs-live-preview" class="obs-md w-full h-full min-h-[360px] bg-obsidian-950/70 border border-obsidian-800 rounded-xl p-4 overflow-y-auto text-sm">
                     <p class="text-slate-500 text-xs">Anteprima Obsidian live: scrivi o apri una nota dalla barra a sinistra. Clicca su qualsiasi [[Link]] per navigare nel Vault!</p>
                   </div>
+                </div>
+
+                <!-- Vista Grafo Interattiva stile Obsidian -->
+                <div id="obs-graph-pane" class="hidden flex-1 min-h-[380px] bg-obsidian-950 border border-mystic-500/30 rounded-xl p-3 flex flex-col gap-2">
+                  <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span class="text-mystic-300 font-semibold">🕸️ Grafo Collegamenti (clicca un nodo per aprire la nota)</span>
+                    <div class="flex items-center gap-2">
+                      <span class="text-[11px] text-slate-400">🟣 Nota • 🟡 PG • 🟢 PNG</span>
+                      <button id="btn-obs-graph-refresh" class="px-2.5 py-1 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-xs">↻ Ridisegna</button>
+                    </div>
+                  </div>
+                  <canvas id="obs-graph-canvas" class="w-full flex-1 min-h-[330px] rounded-lg bg-[#090b0f] cursor-pointer"></canvas>
                 </div>
 
                 <!-- Backlink della nota -->
@@ -598,35 +665,80 @@
         <p class="text-[10px] uppercase tracking-wider text-gold-400 font-bold">Schermo DM • Vista Giocatore</p>
         <h1 id="pmv-header-title" class="text-base font-bold text-slate-100 truncate">Seleziona Personaggio</h1>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="pmv-btn-refresh" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">↻ Aggiorna</button>
-        <button id="pmv-btn-switch-pg" class="hidden px-2.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">Cambia PG</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="pmv-btn-notif" class="px-2.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/40 text-gold-300 text-xs font-bold touch-btn" title="Attiva Notifiche sul Telefono">🔔</button>
+        <button id="pmv-btn-refresh" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">↻</button>
+        <button id="pmv-btn-switch-pg" class="hidden px-2.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">Esci PG</button>
       </div>
     </header>
 
-    <!-- Schermata Selezione PG -->
+    <!-- Banner Notifica Live (messaggio / oggetto / info dal Master) -->
+    <div id="pmv-notif-banner" class="hidden sticky top-[61px] z-30 mx-3 mt-2 bg-gradient-to-r from-emerald-950 to-obsidian-900 border border-emerald-400/60 rounded-2xl px-4 py-3 shadow-2xl flex items-center justify-between gap-2 fade-in">
+      <button id="pmv-notif-open" class="flex-1 text-left min-w-0">
+        <div id="pmv-notif-title" class="text-xs font-bold text-emerald-300 truncate">🔔 Nuova notifica dal Master</div>
+        <div id="pmv-notif-body" class="text-xs text-slate-200 truncate"></div>
+      </button>
+      <button id="pmv-notif-close" class="text-slate-400 hover:text-white px-1.5">✕</button>
+    </div>
+
+    <!-- Schermata Selezione PG + Creazione Nuovo PG -->
     <div id="pmv-selector" class="p-4 max-w-lg mx-auto w-full space-y-4">
       <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
         <div>
           <h2 class="text-lg font-bold text-gold-400">Benvenuto Avventuriero!</h2>
-          <p class="text-xs text-slate-400 mt-1">Seleziona la tua campagna e il tuo personaggio per accedere alla tua scheda e alle informazioni pubbliche del Master.</p>
+          <p class="text-xs text-slate-400 mt-1">Scegli la tua campagna e seleziona un personaggio disponibile, oppure creane uno nuovo.</p>
         </div>
         <div class="space-y-3">
           <div>
             <label class="block text-xs text-slate-400 mb-1">Campagna</label>
             <select id="pmv-camp-select" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-3 text-sm text-slate-100"></select>
           </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Il tuo Personaggio</label>
-            <select id="pmv-pc-select" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-3 text-sm text-slate-100"></select>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="block text-xs text-slate-400">Personaggi nella Campagna</label>
+              <button id="pmv-btn-open-create" class="px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs touch-btn">+ Crea Nuovo PG</button>
+            </div>
+            <div id="pmv-pc-cards" class="space-y-2"></div>
           </div>
-          <button id="pmv-enter-btn" class="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-sm touch-btn">Apri la mia Scheda</button>
         </div>
         <p id="pmv-sync-meta" class="text-[11px] text-slate-500 text-center">Connessione in corso...</p>
       </div>
+
+      <!-- Modulo Creazione Nuovo PG lato Giocatore -->
+      <div id="pmv-create-pc-box" class="hidden bg-obsidian-900 border border-gold-500/40 rounded-2xl p-5 space-y-3 fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-gold-400">✨ Crea il tuo Personaggio</h3>
+          <button id="pmv-create-cancel" class="text-xs text-slate-400 hover:text-white px-2 py-1">Annulla</button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <input id="pmv-new-name" type="text" placeholder="Nome del Personaggio (es. Lyra Albaluce)" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="pmv-new-player" type="text" placeholder="Il tuo nome" class="bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-slate-100" />
+            <input id="pmv-new-role" type="text" placeholder="Classe / Razza / Liv." class="bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-slate-100" />
+          </div>
+          <div id="pmv-new-dnd-fields" class="space-y-2 pt-2 border-t border-obsidian-800">
+            <div class="text-[11px] font-bold uppercase text-gold-400">Caratteristiche & Statistiche (D&D 5e 2014)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">FOR</span><input id="pmv-new-for" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">COS</span><input id="pmv-new-cos" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">DES</span><input id="pmv-new-des" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">INT</span><input id="pmv-new-int" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">SAG</span><input id="pmv-new-sag" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">CAR</span><input id="pmv-new-car" type="number" value="10" class="w-full bg-transparent text-center font-bold text-sm" /></label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">PF Max</span><input id="pmv-new-hp" type="number" value="12" class="w-full bg-transparent text-center font-bold text-emerald-400" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">CA</span><input id="pmv-new-ac" type="number" value="12" class="w-full bg-transparent text-center font-bold text-gold-400" /></label>
+              <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5 text-center"><span class="block text-[10px] text-slate-400">Mov.</span><input id="pmv-new-speed" type="text" value="9m" class="w-full bg-transparent text-center font-bold text-slate-200" /></label>
+            </div>
+          </div>
+          <textarea id="pmv-new-notes" rows="2" placeholder="Note / Background breve..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-2.5 text-slate-100"></textarea>
+          <button id="pmv-create-submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm touch-btn">Crea Personaggio & Entra</button>
+        </div>
+      </div>
     </div>
 
-    <!-- Contenuto Scheda + Info Pubbliche Mobile -->
+    <!-- Contenuto Scheda + Info Pubbliche + Messaggi col Master -->
     <div id="pmv-content" class="hidden flex-1 p-3 sm:p-4 pb-24 max-w-2xl mx-auto w-full space-y-4">
       <!-- Banner tiro rapido su mobile -->
       <div id="pmv-dice-banner" class="hidden bg-obsidian-900 border border-gold-500/40 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
@@ -638,58 +750,42 @@
       <div id="pmv-tab-combat" class="pmv-panel hidden space-y-4"></div>
       <div id="pmv-tab-inv" class="pmv-panel hidden space-y-4"></div>
       <div id="pmv-tab-info" class="pmv-panel hidden space-y-3"></div>
+      <div id="pmv-tab-chat" class="pmv-panel hidden space-y-3">
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3.5 flex flex-col min-h-[62vh] max-h-[70vh]">
+          <div class="pb-2 border-b border-obsidian-800 flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase text-emerald-400">💬 Messaggi con il Master</h3>
+            <span class="text-[10px] text-slate-400">In tempo reale</span>
+          </div>
+          <div id="pmv-chat-messages" class="flex-1 overflow-y-auto py-3 space-y-2.5"></div>
+          <div class="pt-2 border-t border-obsidian-800 flex gap-2">
+            <input id="pmv-chat-input" type="text" placeholder="Scrivi un messaggio al Master..." class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100" />
+            <button id="pmv-chat-send" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs touch-btn">Invia</button>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <!-- Bottom Nav Telefono Giocatore -->
-    <nav id="pmv-bottom-nav" class="hidden fixed bottom-0 left-0 right-0 bg-obsidian-900 border-t border-obsidian-700 grid grid-cols-4 p-2 gap-1 z-40">
-      <button data-pmv-tab="sheet" class="pmv-nav-btn py-2 rounded-xl text-[11px] font-bold bg-gold-500/20 text-gold-400">Scheda</button>
-      <button data-pmv-tab="combat" class="pmv-nav-btn py-2 rounded-xl text-[11px] font-medium text-slate-400">Azioni/Magia</button>
-      <button data-pmv-tab="inv" class="pmv-nav-btn py-2 rounded-xl text-[11px] font-medium text-slate-400">Inventario</button>
-      <button data-pmv-tab="info" class="pmv-nav-btn py-2 rounded-xl text-[11px] font-medium text-slate-400">Info Master</button>
+    <!-- Bottom Nav Telefono Giocatore (5 schede con badge notifiche) -->
+    <nav id="pmv-bottom-nav" class="hidden fixed bottom-0 left-0 right-0 bg-obsidian-900 border-t border-obsidian-700 grid grid-cols-5 p-1.5 gap-1 z-40">
+      <button data-pmv-tab="sheet" class="pmv-nav-btn py-2 rounded-xl text-[10px] font-bold bg-gold-500/20 text-gold-400">Scheda</button>
+      <button data-pmv-tab="combat" class="pmv-nav-btn py-2 rounded-xl text-[10px] font-medium text-slate-400">Azioni</button>
+      <button data-pmv-tab="inv" class="pmv-nav-btn py-2 rounded-xl text-[10px] font-medium text-slate-400">Zaino</button>
+      <button data-pmv-tab="info" class="pmv-nav-btn relative py-2 rounded-xl text-[10px] font-medium text-slate-400">Info<span id="pmv-badge-info" class="hidden absolute top-0.5 right-1 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold">0</span></button>
+      <button data-pmv-tab="chat" class="pmv-nav-btn relative py-2 rounded-xl text-[10px] font-medium text-slate-400">Master<span id="pmv-badge-chat" class="hidden absolute top-0.5 right-1 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold">0</span></button>
     </nav>
   </div>
 
   <!-- =========================================================================
-       MODAL CREA / MODIFICA RIQUADRINO INFORMAZIONE (PRIVATA / PUBBLICA)
+       MODAL QUICK SWITCHER OBSIDIAN (CTRL + K)
   ========================================================================== -->
-  <div id="info-card-modal" class="fixed inset-0 z-[260] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 max-w-lg w-full shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 id="icm-title" class="text-lg font-bold text-gold-400">Nuova Informazione</h3>
-        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Default: Privata (Solo Master)</span>
+  <div id="obs-quick-switcher" class="fixed inset-0 z-[270] bg-black/75 backdrop-blur-sm hidden items-start justify-center pt-16 p-4">
+    <div class="bg-obsidian-900 border border-mystic-500/50 rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+      <div class="p-3 border-b border-obsidian-800 flex items-center gap-2">
+        <span class="text-mystic-400 text-sm">⌘</span>
+        <input id="obs-qs-input" type="text" placeholder="Cerca nota nel Vault Obsidian..." class="flex-1 bg-transparent text-sm text-slate-100 focus:outline-none" />
+        <button id="obs-qs-close" class="text-xs text-slate-400 hover:text-white px-2">ESC</button>
       </div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Titolo</label>
-          <input id="icm-input-title" type="text" placeholder="es. Lettera trovata sul corpo, Spada del Sole..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-sm text-slate-100" />
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Categoria</label>
-            <select id="icm-input-cat" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-2.5 py-2 text-xs text-slate-100">
-              <option value="Nota">📝 Nota / Indizio</option>
-              <option value="Oggetto Magico">✨ Oggetto Magico</option>
-              <option value="Messaggio">✉️ Messaggio</option>
-              <option value="Lore">📜 Lore / Storia</option>
-              <option value="Missione">⚔️ Missione</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Destinatario (quando pubblica)</label>
-            <select id="icm-input-target" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-2.5 py-2 text-xs text-slate-100">
-              <option value="all">Tutti i giocatori</option>
-            </select>
-          </div>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Contenuto</label>
-          <textarea id="icm-input-content" rows="5" placeholder="Scrivi qui i dettagli dell'informazione o dell'oggetto magico..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-3 text-sm text-slate-100"></textarea>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-1">
-        <button id="icm-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm touch-btn">Annulla</button>
-        <button id="icm-save" class="px-5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-sm touch-btn">Salva Riquadrino</button>
-      </div>
+      <div id="obs-qs-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
     </div>
   </div>
 
@@ -739,6 +835,47 @@
       <div class="flex justify-end gap-3 pt-2">
         <button id="edit-camp-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm touch-btn">Annulla</button>
         <button id="edit-camp-save" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm touch-btn">Salva Modifiche</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL CREA / MODIFICA RIQUADRINO INFORMAZIONE (BACHECA PRIVATE / PUBBLICHE)
+  ========================================================================== -->
+  <div id="info-card-modal" class="fixed inset-0 z-[258] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+      <h3 id="icm-title" class="text-lg font-bold text-gold-400">Nuova Informazione (Privata)</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Titolo</label>
+          <input id="icm-input-title" type="text" placeholder="Es. Pergamena trovata nella cripta..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block text-slate-400 mb-1">Categoria</label>
+            <select id="icm-input-cat" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-xs text-slate-100">
+              <option value="Nota">📝 Nota / Indizio</option>
+              <option value="Oggetto Magico">✨ Oggetto Magico</option>
+              <option value="Lettera / Documento">📜 Lettera / Documento</option>
+              <option value="Luogo / Mappa">🗺️ Luogo / Mappa</option>
+              <option value="Avviso">📢 Avviso</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Destinatario (se resa Pubblica)</label>
+            <select id="icm-input-target" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-xs text-slate-100">
+              <option value="all">Tutti i giocatori</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">Contenuto</label>
+          <textarea id="icm-input-content" rows="5" placeholder="Scrivi l'informazione, la descrizione dell'oggetto magico o l'indizio..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-3 text-sm text-slate-100 leading-relaxed"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-3 pt-2">
+        <button id="icm-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm touch-btn">Annulla</button>
+        <button id="icm-save" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-sm touch-btn">Salva Informazione</button>
       </div>
     </div>
   </div>
@@ -920,7 +1057,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyBxrsVHnKn6J_apWfwbCPdluKHDPOJil1c",
@@ -937,12 +1074,15 @@
     const dbCloud = getFirestore(app);
     const appId = typeof __app_id !== 'undefined' ? __app_id : 'schermo-del-dm';
     const PUBLIC_DOC_REF = doc(dbCloud, 'artifacts', appId, 'public', 'data', 'sync', 'players_json');
+    const HUB_DOC_REF = doc(dbCloud, 'artifacts', appId, 'public', 'data', 'sync', 'players_hub');
 
     async function ensureAuth() {
       if (auth.currentUser) return auth.currentUser;
       const cred = await signInAnonymously(auth);
       return cred.user;
     }
+
+    const emptyHub = () => ({ occupiedPcs: {}, playerCreatedPcs: [], messages: [], lastNotice: null });
 
     window.SchermoDMCloud = {
       // 1 sola scrittura JSON per aggiornare tutti i giocatori (solo dati pubblici, zero segreti DM!)
@@ -955,7 +1095,7 @@
         });
         return true;
       },
-      // 1 sola lettura JSON quando un giocatore apre o clicca "Aggiorna" dal telefono
+      // 1 sola lettura JSON
       async pullPublicSnapshot() {
         const user = await ensureAuth();
         if (!user) throw new Error('Autenticazione anonima non riuscita');
@@ -966,8 +1106,48 @@
           updatedAt: raw.updatedAt || '',
           data: JSON.parse(raw.payloadJson || '{}')
         };
+      },
+      // Listener su 1 singolo documento (consuma 1 lettura solo quando il Master pubblica aggiornamenti)
+      async subscribePublicSnapshot(cb) {
+        await ensureAuth();
+        return onSnapshot(PUBLIC_DOC_REF, (snap) => {
+          if (!snap.exists()) return;
+          const raw = snap.data();
+          try {
+            cb({ updatedAt: raw.updatedAt || '', data: JSON.parse(raw.payloadJson || '{}') });
+          } catch (_) {}
+        }, () => {});
+      },
+      // Hub unico JSON per: PG occupati, nuovi PG creati dai giocatori, messaggi e notifiche
+      async getHub() {
+        await ensureAuth();
+        const snap = await getDoc(HUB_DOC_REF);
+        if (!snap.exists()) return emptyHub();
+        try {
+          return { ...emptyHub(), ...JSON.parse(snap.data().hubJson || '{}') };
+        } catch (_) {
+          return emptyHub();
+        }
+      },
+      async saveHub(hubObj) {
+        await ensureAuth();
+        await setDoc(HUB_DOC_REF, {
+          updatedAt: new Date().toISOString(),
+          hubJson: JSON.stringify(hubObj)
+        });
+        return true;
+      },
+      async subscribeHub(cb) {
+        await ensureAuth();
+        return onSnapshot(HUB_DOC_REF, (snap) => {
+          if (!snap.exists()) { cb(emptyHub()); return; }
+          try {
+            cb({ ...emptyHub(), ...JSON.parse(snap.data().hubJson || '{}') });
+          } catch (_) { cb(emptyHub()); }
+        }, () => {});
       }
     };
+    window.dispatchEvent(new Event('schermodm-cloud-ready'));
   </script>
 
   <script>
@@ -1444,8 +1624,22 @@
         localStorage.setItem('schermodm_public_cache', JSON.stringify({ updatedAt: new Date().toISOString(), data: payload }));
         if (!window.SchermoDMCloud) throw new Error('Modulo Firebase non ancora pronto');
         await window.SchermoDMCloud.pushPublicSnapshot(payload);
+        // Aggiorna la notifica nell'Hub così i giocatori ricevono avviso di nuove info/oggetti
+        try {
+          const hub = await window.SchermoDMCloud.getHub();
+          const latestPub = [...(payload.publicInfo || [])].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
+          hub.lastNotice = {
+            id: uid(),
+            kind: 'info',
+            targetPcId: latestPub ? (latestPub.targetPcId || 'all') : 'all',
+            title: latestPub ? `Nuova info dal Master: ${latestPub.title}` : 'Scheda aggiornata dal Master',
+            body: latestPub ? (latestPub.content || '').slice(0, 120) : 'Il Master ha aggiornato la tua scheda o l\'inventario.',
+            createdAt: Date.now()
+          };
+          await window.SchermoDMCloud.saveHub(hub);
+        } catch (_) {}
         if (statusEl) { statusEl.textContent = 'Aggiornato'; statusEl.className = 'text-emerald-400 font-semibold'; }
-        showToast('Dati pubblici e schede PG aggiornati sul telefono dei giocatori (1 JSON)!', 'success');
+        showToast('Dati pubblici, schede PG e notifiche inviati ai giocatori!', 'success');
       } catch (err) {
         if (statusEl) { statusEl.textContent = 'Errore'; statusEl.className = 'text-red-400 font-semibold'; }
         showToast('Errore Cloud Firebase (verifica Authentication Anonimo): ' + err.message, 'error');
@@ -2899,8 +3093,48 @@
     let editorCtx = { fileId: '', folderId: '', folderPath: '/Obsidian' };
     let linkModalCtx = null;
     let obsHistory = [];
+    let obsTabs = [];
+    let activeObsTabKey = '';
     let obsViewMode = 'split';
     let lastDriveFilesCache = { subfolders: [], files: [] };
+    let dmHubState = { occupiedPcs: {}, playerCreatedPcs: [], messages: [], lastNotice: null };
+    let dmSeenPlayerMsgCount = Number(localStorage.getItem('schermodm_dm_seen_msgs') || '0');
+
+    const DEVICE_CLIENT_ID = (() => {
+      let id = localStorage.getItem('schermodm_client_id');
+      if (!id) {
+        id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem('schermodm_client_id', id);
+      }
+      return id;
+    })();
+
+    function playNotifSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (_) {}
+    }
+
+    function sendSystemNotification(title, body) {
+      try {
+        if ('Notification' in window && Notification.permission === 'granted') {
+          new Notification(title, { body });
+        }
+      } catch (_) {}
+    }
 
     function switchLibrarySubTab(sub) {
       document.querySelectorAll('.lib-sub-panel').forEach(p => p.classList.add('hidden'));
@@ -2909,11 +3143,205 @@
       document.querySelectorAll('.lib-sub-btn').forEach(b => {
         const active = b.dataset.libSub === sub;
         b.className = active
-          ? 'lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 touch-btn'
-          : 'lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white touch-btn';
+          ? 'lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-gold-500 text-obsidian-950 touch-btn flex items-center gap-1.5'
+          : 'lib-sub-btn px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white touch-btn flex items-center gap-1.5';
       });
+      if (sub === 'chat') {
+        const playerMsgs = (dmHubState.messages || []).filter(m => m.sender === 'player').length;
+        dmSeenPlayerMsgCount = playerMsgs;
+        localStorage.setItem('schermodm_dm_seen_msgs', String(dmSeenPlayerMsgCount));
+        updateDmChatBadges();
+        renderDmHubPanel();
+      }
+      if (sub === 'obsidian' && obsViewMode === 'graph') {
+        setTimeout(renderObsidianGraph, 60);
+      }
     }
     document.querySelectorAll('.lib-sub-btn').forEach(b => b.onclick = () => switchLibrarySubTab(b.dataset.libSub));
+
+    // --- 8A2. PANNELLO MASTER: MESSAGGI, DISPONIBILITÀ PG & PG CREATI DAI GIOCATORI ---
+    function updateDmChatBadges() {
+      const playerMsgs = (dmHubState.messages || []).filter(m => m.sender === 'player').length;
+      const unreadMsgs = Math.max(0, playerMsgs - dmSeenPlayerMsgCount);
+      const pendingPcs = (dmHubState.playerCreatedPcs || []).filter(entry => {
+        const camp = appState.campaigns.find(c => c.id === entry.campaignId);
+        return camp && !camp.pcs.some(p => p.id === entry.id);
+      }).length;
+      const total = unreadMsgs + pendingPcs;
+      ['sidebar-msg-badge', 'dm-chat-sub-badge'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (total > 0) { el.textContent = total; el.classList.remove('hidden'); }
+        else el.classList.add('hidden');
+      });
+    }
+
+    function renderDmHubPanel() {
+      const camp = getActiveCampaign();
+      const occEl = document.getElementById('dm-occupied-pcs-list');
+      const createdEl = document.getElementById('dm-player-created-pcs-list');
+      const targetSel = document.getElementById('dm-chat-target');
+      const msgBox = document.getElementById('dm-chat-messages');
+      if (!occEl || !createdEl || !targetSel || !msgBox) return;
+
+      // 1. Popola destinatari chat
+      const prevTarget = targetSel.value || 'all';
+      const allPcs = (camp?.pcs || []).concat(
+        (dmHubState.playerCreatedPcs || [])
+          .filter(x => (!camp || x.campaignId === camp.id) && !(camp?.pcs || []).some(p => p.id === x.id))
+          .map(x => x.pc)
+      );
+      targetSel.innerHTML = `<option value="all">📢 Tutti i Giocatori</option>` +
+        allPcs.map(p => `<option value="${esc(p.id)}">👤 ${esc(p.name)}${p.player ? ' (' + esc(p.player) + ')' : ''}</option>`).join('');
+      if ([...targetSel.options].some(o => o.value === prevTarget)) targetSel.value = prevTarget;
+
+      // 2. Stato occupazione PG
+      const occMap = dmHubState.occupiedPcs || {};
+      occEl.innerHTML = allPcs.length ? allPcs.map(p => {
+        const lock = occMap[p.id];
+        return `
+          <div class="flex items-center justify-between gap-2 bg-obsidian-950 border ${lock ? 'border-amber-500/40' : 'border-obsidian-800'} rounded-xl px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-100 truncate">${esc(p.name)}</div>
+              <div class="text-[11px] ${lock ? 'text-amber-300' : 'text-emerald-400'}">${lock ? '🔒 In uso (' + esc(lock.label || 'Giocatore connesso') + ')' : '🟢 Disponibile'}</div>
+            </div>
+            ${lock ? `<button data-unlock-pc="${esc(p.id)}" class="px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/45 border border-amber-500/40 text-amber-300 text-[11px] font-semibold">🔓 Libera</button>` : ''}
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-500">Nessun PG nella campagna attiva.</p>';
+
+      occEl.querySelectorAll('[data-unlock-pc]').forEach(btn => {
+        btn.onclick = async () => {
+          const pcId = btn.dataset.unlockPc;
+          const hub = window.SchermoDMCloud ? await window.SchermoDMCloud.getHub() : dmHubState;
+          delete hub.occupiedPcs[pcId];
+          dmHubState = hub;
+          if (window.SchermoDMCloud) await window.SchermoDMCloud.saveHub(hub);
+          renderDmHubPanel();
+          showToast('Personaggio liberato e di nuovo disponibile!', 'success');
+        };
+      });
+
+      // 3. Nuovi PG creati dai giocatori da telefono
+      const pending = (dmHubState.playerCreatedPcs || []).filter(entry => {
+        const c = appState.campaigns.find(x => x.id === entry.campaignId);
+        return c && !c.pcs.some(p => p.id === entry.id);
+      });
+      createdEl.innerHTML = pending.length ? pending.map(entry => `
+        <div class="bg-obsidian-950 border border-mystic-500/40 rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-bold text-mystic-200 truncate">${esc(entry.pc?.name || 'Nuovo PG')}</div>
+            <div class="text-[11px] text-slate-400 truncate">${esc(entry.pc?.role || '')}${entry.pc?.player ? ' • ' + esc(entry.pc.player) : ''}</div>
+          </div>
+          <button data-import-player-pc="${esc(entry.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0">✅ Importa</button>
+        </div>`).join('') : '<p class="text-xs text-slate-500">Nessun nuovo PG in attesa di importazione.</p>';
+
+      createdEl.querySelectorAll('[data-import-player-pc]').forEach(btn => {
+        btn.onclick = async () => {
+          const entry = (dmHubState.playerCreatedPcs || []).find(x => x.id === btn.dataset.importPlayerPc);
+          if (!entry) return;
+          const targetCamp = appState.campaigns.find(c => c.id === entry.campaignId) || getActiveCampaign();
+          if (!targetCamp) return;
+          if (!targetCamp.pcs.some(p => p.id === entry.pc.id)) {
+            targetCamp.pcs.push(entry.pc);
+            saveState();
+            renderCampaigns();
+          }
+          await publishToPlayersCloud();
+          updateDmChatBadges();
+          renderDmHubPanel();
+          showToast(`"${entry.pc.name}" importato ufficialmente in "${targetCamp.name}"!`, 'success');
+        };
+      });
+
+      // 4. Cronologia Chat
+      const filterPc = targetSel.value;
+      const msgs = (dmHubState.messages || []).filter(m => {
+        if (camp && m.campaignId && m.campaignId !== camp.id) return false;
+        if (filterPc === 'all') return true;
+        return m.pcId === filterPc || m.pcId === 'all';
+      });
+      msgBox.innerHTML = msgs.length ? msgs.map(m => {
+        const isDm = m.sender === 'dm';
+        return `
+          <div class="flex flex-col ${isDm ? 'items-end' : 'items-start'}">
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs ${isDm ? 'bg-emerald-600/25 border border-emerald-500/40 text-emerald-100' : 'bg-obsidian-800 border border-obsidian-700 text-slate-100'}">
+              <div class="text-[10px] font-bold mb-0.5 ${isDm ? 'text-emerald-300' : 'text-gold-400'}">${isDm ? 'DM → ' + esc(m.pcId === 'all' ? 'Tutti' : (m.pcName || 'Giocatore')) : esc(m.pcName || 'Giocatore')}</div>
+              <div class="whitespace-pre-wrap leading-relaxed">${esc(m.text)}</div>
+              <div class="text-[9px] text-slate-400 mt-1 text-right">${new Date(m.createdAt || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</div>
+            </div>
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-500 text-center py-8">Nessun messaggio ancora. Scrivi qui sotto per inviare un messaggio a un giocatore o a tutto il gruppo.</p>';
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    document.getElementById('dm-chat-target').onchange = renderDmHubPanel;
+    document.getElementById('btn-dm-refresh-hub').onclick = async () => {
+      if (!window.SchermoDMCloud) return showToast('Cloud Firebase non pronto.', 'warn');
+      dmHubState = await window.SchermoDMCloud.getHub();
+      updateDmChatBadges();
+      renderDmHubPanel();
+      showToast('Stato giocatori e messaggi aggiornato.', 'info');
+    };
+
+    async function sendDmChatMessage() {
+      const inp = document.getElementById('dm-chat-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      if (!window.SchermoDMCloud) return showToast('Firebase non pronto.', 'error');
+      const camp = getActiveCampaign();
+      const targetSel = document.getElementById('dm-chat-target');
+      const pcId = targetSel.value || 'all';
+      const pcName = pcId === 'all' ? 'Tutti' : (targetSel.options[targetSel.selectedIndex]?.textContent.replace(/^👤\s*/, '') || 'Giocatore');
+
+      inp.value = '';
+      try {
+        const hub = await window.SchermoDMCloud.getHub();
+        const msgObj = {
+          id: uid(),
+          campaignId: camp ? camp.id : '',
+          pcId,
+          pcName,
+          sender: 'dm',
+          text,
+          createdAt: Date.now()
+        };
+        hub.messages = [...(hub.messages || []).slice(-149), msgObj];
+        hub.lastNotice = {
+          id: msgObj.id,
+          kind: 'msg',
+          targetPcId: pcId,
+          title: pcId === 'all' ? '💬 Annuncio dal Master' : '💬 Messaggio segreto dal Master',
+          body: text.slice(0, 120),
+          createdAt: msgObj.createdAt
+        };
+        dmHubState = hub;
+        await window.SchermoDMCloud.saveHub(hub);
+        renderDmHubPanel();
+      } catch (err) {
+        showToast('Errore invio messaggio: ' + err.message, 'error');
+      }
+    }
+    document.getElementById('btn-dm-chat-send').onclick = sendDmChatMessage;
+    document.getElementById('dm-chat-input').onkeydown = (e) => { if (e.key === 'Enter') sendDmChatMessage(); };
+
+    function initDmHubRealtime() {
+      if (!window.SchermoDMCloud) return;
+      window.SchermoDMCloud.subscribeHub((hub) => {
+        const prevPlayerMsgs = (dmHubState.messages || []).filter(m => m.sender === 'player').length;
+        dmHubState = hub;
+        const newPlayerMsgs = (dmHubState.messages || []).filter(m => m.sender === 'player').length;
+        if (newPlayerMsgs > prevPlayerMsgs) {
+          const last = [...(hub.messages || [])].reverse().find(m => m.sender === 'player');
+          if (last) {
+            playNotifSound();
+            showToast(`💬 Messaggio da ${last.pcName}: ${last.text.slice(0, 60)}`, 'info');
+          }
+        }
+        updateDmChatBadges();
+        const chatPanel = document.getElementById('lib-sub-chat');
+        if (chatPanel && !chatPanel.classList.contains('hidden')) renderDmHubPanel();
+      });
+    }
 
     // --- 8A. BACHECA INFORMAZIONI MASTER (PRIVATE) VS GIOCATORI (PUBBLICHE) ---
     let editingInfoCardId = null;
@@ -3110,11 +3538,20 @@
       const ta = document.getElementById('obsidian-note-content');
       const prev = document.getElementById('obs-live-preview');
       const grid = document.getElementById('obs-panes-grid');
+      const graphPane = document.getElementById('obs-graph-pane');
       document.querySelectorAll('.obs-mode-btn').forEach(b => {
         b.className = b.dataset.obsMode === mode
           ? 'obs-mode-btn px-2.5 py-1 rounded-lg bg-mystic-600 text-white font-semibold'
           : 'obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300';
       });
+      if (mode === 'graph') {
+        grid.classList.add('hidden');
+        graphPane.classList.remove('hidden');
+        setTimeout(renderObsidianGraph, 40);
+        return;
+      }
+      grid.classList.remove('hidden');
+      graphPane.classList.add('hidden');
       if (mode === 'preview') {
         ta.classList.add('hidden'); prev.classList.remove('hidden');
         grid.className = 'grid grid-cols-1 gap-3 flex-1 min-h-[360px]';
@@ -3129,347 +3566,235 @@
     }
     document.querySelectorAll('.obs-mode-btn').forEach(b => b.onclick = () => setObsidianViewMode(b.dataset.obsMode));
 
-    document.getElementById('btn-obs-toggle-expand').onclick = () => {
-      const shell = document.getElementById('obsidian-workspace-shell');
-      const expanded = shell.classList.toggle('obs-expanded');
-      document.getElementById('btn-obs-toggle-expand').textContent = expanded ? '✕ Riduci' : '⛶ Espandi';
-    };
-
-    document.getElementById('btn-obs-send-to-board').onclick = () => {
-      const title = (document.getElementById('obsidian-note-name').value || 'Nota Obsidian').replace(/\.md$/i, '');
-      const content = document.getElementById('obsidian-note-content').value.replace(/^---[\s\S]*?---\s*/, '').trim();
-      const camp = getActiveCampaign();
-      appState.infoBoard.unshift({
-        id: uid(),
-        campaignId: camp ? camp.id : '',
-        title,
-        category: 'Nota',
-        content,
-        targetPcId: 'all',
-        visibility: 'private',
-        createdAt: Date.now()
-      });
-      saveState(); renderInfoBoard();
-      showToast(`"${title}" copiata in Bacheca Informazioni (Privata)!`, 'success');
-    };
-
-    function renderMarkdownToObsidianHtml(mdText) {
-      let body = String(mdText || '');
-      let fmHtml = '';
-      const fmMatch = body.match(/^---\s*\n([\s\S]*?)\n---\s*/);
-      if (fmMatch) {
-        const lines = fmMatch[1].split('\n').filter(Boolean).map(l => `<span class="px-2 py-0.5 rounded bg-obsidian-900 border border-obsidian-700 text-[11px] font-mono text-slate-400">${esc(l)}</span>`).join(' ');
-        fmHtml = `<div class="flex flex-wrap gap-1.5 mb-3 pb-2 border-b border-obsidian-800">${lines}</div>`;
-        body = body.slice(fmMatch[0].length);
+    // Schede multiple (Tabs stile Obsidian)
+    function renderObsidianTabsBar() {
+      const bar = document.getElementById('obs-tabs-bar');
+      if (!bar) return;
+      if (!obsTabs.length) {
+        bar.innerHTML = `<span class="text-[11px] text-slate-500 px-2">Nessuna scheda aperta — seleziona una nota a sinistra o premi Ctrl+K</span>`;
+        return;
       }
+      bar.innerHTML = obsTabs.map((t, idx) => {
+        const active = t.key === activeObsTabKey;
+        return `
+          <div data-obs-tab="${idx}" class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs cursor-pointer shrink-0 border transition ${active ? 'bg-obsidian-800 border-mystic-500/60 text-gold-300 font-semibold' : 'bg-obsidian-900/60 border-obsidian-800 text-slate-400 hover:text-slate-200'}">
+            <span class="truncate max-w-[140px]">📄 ${esc(t.name.replace(/\.md$/i, ''))}</span>
+            <button data-obs-tab-close="${idx}" class="text-slate-500 hover:text-red-400 text-[10px] px-0.5">✕</button>
+          </div>`;
+      }).join('');
 
-      const fileIndex = appState.obsidianVault.fileIndex || {};
-      const lines = body.split('\n');
-      let html = '';
-      let inList = false;
+      bar.querySelectorAll('[data-obs-tab]').forEach(el => {
+        el.onclick = (e) => {
+          if (e.target.closest('[data-obs-tab-close]')) return;
+          const tab = obsTabs[+el.dataset.obsTab];
+          if (tab) openObsidianEditor(tab, false);
+        };
+      });
+      bar.querySelectorAll('[data-obs-tab-close]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const idx = +btn.dataset.obsTabClose;
+          const removed = obsTabs.splice(idx, 1)[0];
+          if (removed && removed.key === activeObsTabKey) {
+            const next = obsTabs[Math.max(0, idx - 1)];
+            if (next) openObsidianEditor(next, false);
+            else {
+              activeObsTabKey = '';
+              document.getElementById('obsidian-note-name').value = '';
+              document.getElementById('obsidian-note-content').value = '';
+              renderObsidianLivePreview();
+            }
+          }
+          renderObsidianTabsBar();
+        };
+      });
+    }
 
-      const formatInline = (txt) => {
-        let s = esc(txt);
-        s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-        s = s.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-slate-100">$1</strong>');
-        s = s.replace(/\*([^*]+)\*/g, '<em class="text-slate-200">$1</em>');
-        s = s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
-          const cleanTarget = target.trim();
-          const exists = !!fileIndex[cleanTarget.toLowerCase()];
-          const label = alias ? alias.trim() : cleanTarget;
-          return `<button type="button" data-obs-wikilink="${esc(cleanTarget)}" class="obs-wikilink ${exists ? '' : 'obs-wikilink-missing'}" title="${exists ? 'Apri nota nel Vault' : 'Nota non ancora trovata — clicca per crearla'}">${esc(label)}</button>`;
-        });
-        return s;
+    // Apri nota corrente nell'app nativa di Obsidian (obsidian://open)
+    document.getElementById('btn-obs-open-native').onclick = () => {
+      const name = (document.getElementById('obsidian-note-name').value || '').replace(/\.md$/i, '').trim();
+      const rootName = (appState.obsidianVault.folders[0]?.name) || 'Obsidian';
+      const uri = name
+        ? `obsidian://open?vault=${encodeURIComponent(rootName)}&file=${encodeURIComponent(name)}`
+        : `obsidian://open?vault=${encodeURIComponent(rootName)}`;
+      window.location.href = uri;
+      showToast('Tentativo di apertura nell\'app Obsidian del dispositivo...', 'info');
+    };
+
+    // Quick Switcher (Ctrl + K) stile Obsidian
+    function openQuickSwitcher() {
+      const m = document.getElementById('obs-quick-switcher');
+      const inp = document.getElementById('obs-qs-input');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      inp.value = '';
+      renderQuickSwitcherResults('');
+      setTimeout(() => inp.focus(), 30);
+    }
+    function closeQuickSwitcher() {
+      const m = document.getElementById('obs-quick-switcher');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function renderQuickSwitcherResults(q) {
+      const box = document.getElementById('obs-qs-results');
+      const query = q.trim().toLowerCase();
+      const items = Object.values(appState.obsidianVault.fileIndex || {});
+      const filtered = items.filter(f => !query || f.title.toLowerCase().includes(query) || f.path.toLowerCase().includes(query)).slice(0, 30);
+      if (!filtered.length) {
+        box.innerHTML = `<p class="text-xs text-slate-500 p-3 text-center">${items.length ? 'Nessuna nota trovata.' : 'Sincronizza prima il Vault Obsidian per indicizzare le note.'}</p>`;
+        return;
+      }
+      box.innerHTML = filtered.map((f, i) => `
+        <button data-qs-idx="${i}" class="w-full text-left px-3 py-2 rounded-xl hover:bg-obsidian-800 flex items-center justify-between gap-2 text-xs">
+          <span class="font-semibold text-emerald-300 truncate">📄 ${esc(f.title)}</span>
+          <span class="text-[10px] text-slate-500 truncate max-w-[45%]">${esc(f.path)}</span>
+        </button>`).join('');
+      box.querySelectorAll('[data-qs-idx]').forEach(btn => {
+        btn.onclick = () => {
+          const item = filtered[+btn.dataset.qsIdx];
+          closeQuickSwitcher();
+          switchTab('library');
+          switchLibrarySubTab('obsidian');
+          openObsidianNoteByWikilink(item.title);
+        };
+      });
+    }
+    document.getElementById('btn-obs-quick-open').onclick = openQuickSwitcher;
+    document.getElementById('obs-qs-close').onclick = closeQuickSwitcher;
+    document.getElementById('obs-quick-switcher').onclick = (e) => { if (e.target.id === 'obs-quick-switcher') closeQuickSwitcher(); };
+    document.getElementById('obs-qs-input').oninput = (e) => renderQuickSwitcherResults(e.target.value);
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openQuickSwitcher();
+      } else if (e.key === 'Escape' && !document.getElementById('obs-quick-switcher').classList.contains('hidden')) {
+        closeQuickSwitcher();
+      }
+    });
+
+    // Vista Grafo Interattiva (Canvas HTML5)
+    let obsGraphNodes = [];
+    function renderObsidianGraph() {
+      const canvas = document.getElementById('obs-graph-canvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const W = Math.max(300, Math.floor(rect.width || 600));
+      const H = Math.max(330, Math.floor(rect.height || 360));
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const nodeMap = new Map();
+      const edges = [];
+      const addNode = (title, kind) => {
+        const clean = String(title || '').trim();
+        if (!clean) return null;
+        const key = clean.toLowerCase();
+        if (!nodeMap.has(key)) nodeMap.set(key, { key, label: clean, kind, degree: 0 });
+        return key;
       };
 
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const trimmed = line.trim();
-        if (!trimmed) {
-          if (inList) { html += '</ul>'; inList = false; }
-          continue;
-        }
-        if (/^---+$/.test(trimmed)) {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += '<hr />';
-        } else if (trimmed.startsWith('### ')) {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += `<h3>${formatInline(trimmed.slice(4))}</h3>`;
-        } else if (trimmed.startsWith('## ')) {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += `<h2>${formatInline(trimmed.slice(3))}</h2>`;
-        } else if (trimmed.startsWith('# ')) {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += `<h1>${formatInline(trimmed.slice(2))}</h1>`;
-        } else if (trimmed.startsWith('> ')) {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += `<blockquote>${formatInline(trimmed.slice(2))}</blockquote>`;
-        } else if (/^[-*]\s+/.test(trimmed)) {
-          if (!inList) { html += '<ul>'; inList = true; }
-          let itemTxt = trimmed.replace(/^[-*]\s+/, '');
-          if (itemTxt.startsWith('[ ] ')) itemTxt = '☐ ' + itemTxt.slice(4);
-          else if (itemTxt.startsWith('[x] ') || itemTxt.startsWith('[X] ')) itemTxt = '☑ ' + itemTxt.slice(4);
-          html += `<li>${formatInline(itemTxt)}</li>`;
-        } else {
-          if (inList) { html += '</ul>'; inList = false; }
-          html += `<p>${formatInline(line)}</p>`;
-        }
-      }
-      if (inList) html += '</ul>';
-      return fmHtml + (html || '<p class="text-slate-500 text-xs">Nota vuota.</p>');
-    }
-
-    function renderObsidianLivePreview() {
-      const prev = document.getElementById('obs-live-preview');
-      const txt = document.getElementById('obsidian-note-content').value;
-      prev.innerHTML = renderMarkdownToObsidianHtml(txt);
-      prev.querySelectorAll('[data-obs-wikilink]').forEach(btn => {
-        btn.onclick = () => openObsidianNoteByWikilink(btn.dataset.obsWikilink);
-      });
-      renderObsidianBacklinks();
-    }
-
-    function renderObsidianBacklinks() {
-      const bar = document.getElementById('obs-backlinks-bar');
-      const curTitle = (document.getElementById('obsidian-note-name').value || '').replace(/\.md$/i, '').trim();
-      if (!curTitle) {
-        bar.innerHTML = `<span class="text-slate-500 font-semibold">Backlink:</span><span class="text-slate-600">Nessuna nota aperta.</span>`;
-        return;
-      }
-      const re = new RegExp(`\\[\\[${escapeRegExp(curTitle)}(?:\\|[^\\]]+)?\\]\\]`, 'i');
-      const found = [];
-      appState.campaigns.forEach(c => {
-        (c.syncedNotes || []).forEach(n => {
-          if (n.name.replace(/\.md$/i, '').toLowerCase() !== curTitle.toLowerCase() && re.test(n.content || '')) {
-            found.push({ id: n.id, name: n.name, content: n.content, folderId: c.obsidianFolderId, folderPath: c.obsidianFolderPath });
+      const camp = getActiveCampaign();
+      if (camp) {
+        (camp.pcs || []).forEach(p => {
+          const pk = addNode(p.name, 'pg');
+          (p.linkedNpcIds || []).forEach(nid => {
+            const npc = camp.npcs.find(n => n.id === nid);
+            if (npc) {
+              const nk = addNode(npc.name, 'png');
+              if (pk && nk) edges.push([pk, nk]);
+            }
+          });
+        });
+        (camp.npcs || []).forEach(n => addNode(n.name, 'png'));
+        (camp.syncedNotes || []).forEach(n => {
+          const nk = addNode(n.name.replace(/\.md$/i, ''), 'note');
+          const re = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
+          let m;
+          while ((m = re.exec(n.content || '')) !== null) {
+            const tk = addNode(m[1], 'note');
+            if (nk && tk && nk !== tk) edges.push([nk, tk]);
           }
         });
-      });
-      if (!found.length) {
-        bar.innerHTML = `<span class="text-slate-500 font-semibold">Backlink per "${esc(curTitle)}":</span><span class="text-slate-600">Nessun backlink rilevato tra le note sincronizzate.</span>`;
-        return;
       }
-      bar.innerHTML = `<span class="text-mystic-400 font-semibold">Collegato da (${found.length}):</span>` +
-        found.map((n, i) => `<button data-bl-idx="${i}" class="obs-wikilink text-[11px]">${esc(n.name.replace(/\.md$/i, ''))}</button>`).join('');
-      bar.querySelectorAll('[data-bl-idx]').forEach(b => {
-        b.onclick = () => {
-          const n = found[+b.dataset.blIdx];
-          openObsidianEditor({ fileId: n.id, name: n.name, content: n.content, folderId: n.folderId, folderPath: n.folderPath }, true);
-        };
-      });
-    }
-
-    async function openObsidianNoteByWikilink(targetTitle) {
-      const key = String(targetTitle || '').trim().toLowerCase();
-      if (!key) return;
-      const entry = (appState.obsidianVault.fileIndex || {})[key];
-      if (entry && entry.id) {
-        showToast(`Apertura [[${entry.title}]] dal Vault...`, 'info');
-        try {
-          const d = await (await fetch(`${OBSIDIAN_SCRIPT_URL}?action=read&fileId=${encodeURIComponent(entry.id)}`)).json();
-          if (d.ok) {
-            openObsidianEditor({
-              fileId: d.id,
-              name: d.name,
-              content: d.content,
-              folderId: entry.folderId || d.folderId || '',
-              folderPath: entry.path || '/Obsidian'
-            }, true);
-            return;
-          }
-        } catch (err) {
-          showToast('Errore apertura nota: ' + err.message, 'error');
-          return;
+      // Includi la nota attualmente aperta e le sue connessioni
+      const openTitle = (document.getElementById('obsidian-note-name').value || '').replace(/\.md$/i, '').trim();
+      if (openTitle) {
+        const ok = addNode(openTitle, 'note');
+        const txt = document.getElementById('obsidian-note-content').value || '';
+        const re = /\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g;
+        let m;
+        while ((m = re.exec(txt)) !== null) {
+          const tk = addNode(m[1], 'note');
+          if (ok && tk && ok !== tk) edges.push([ok, tk]);
         }
       }
-      if (await showConfirm('Nota non trovata nel Vault', `"${targetTitle}.md" non esiste ancora nell'indice del Vault. Vuoi crearla ora nella cartella corrente?`)) {
-        openObsidianEditor({
-          fileId: '',
-          name: `${targetTitle}.md`,
-          content: `# ${targetTitle}\n\n`,
-          folderId: appState.obsidianVault.selectedFolderId || '',
-          folderPath: appState.obsidianVault.selectedFolderPath || '/Obsidian'
-        }, true);
-      }
-    }
 
-    document.getElementById('obsidian-note-content').oninput = renderObsidianLivePreview;
-    document.getElementById('btn-obs-back').onclick = () => {
-      if (!obsHistory.length) return;
-      const prev = obsHistory.pop();
-      openObsidianEditor(prev, false);
-      if (!obsHistory.length) document.getElementById('btn-obs-back').classList.add('hidden');
-    };
-
-    document.getElementById('library-file-input').onchange = async (e) => {
-      for (const f of e.target.files) {
-        await dbPut('libraryFiles', { id: uid(), name: f.name, size: f.size, type: f.type, blob: f });
-      }
-      e.target.value = ''; renderLibrary(); showToast('File salvati offline.', 'success');
-    };
-
-    async function renderLibrary() {
-      const files = await dbGetAll('libraryFiles');
-      const el = document.getElementById('library-list');
-      if (!files.length) { el.innerHTML = `<p class="text-xs text-slate-500 col-span-full">Nessun file salvato offline.</p>`; return; }
-      el.innerHTML = '';
-      for (const f of files) {
-        const url = await getUrl(f);
-        const c = document.createElement('div');
-        c.className = 'bg-obsidian-900 border border-obsidian-700 rounded-xl p-3 flex justify-between items-center';
-        c.innerHTML = `<a href="${url}" target="_blank" class="text-xs text-gold-400 truncate flex-1">${esc(f.name)} (${formatBytes(f.size)})</a><button class="text-slate-500 hover:text-red-400 ml-2">✕</button>`;
-        c.querySelector('button').onclick = async () => { await dbDelete('libraryFiles', f.id); renderLibrary(); };
-        el.appendChild(c);
-      }
-    }
-
-    function updateVaultKeywordsBadge() {
-      const all = getAllCandidateKeywords();
-      document.getElementById('vault-keywords-count').textContent = all.length;
-    }
-
-    function renderObsidianFolderSelect() {
-      const sel = document.getElementById('obsidian-folder-select');
-      const folders = appState.obsidianVault.folders || [];
-      const curId = appState.obsidianVault.selectedFolderId || '';
-      if (!folders.length) {
-        sel.innerHTML = `<option value="">/ (Cartella Principale Obsidian)</option>`;
-      } else {
-        sel.innerHTML = folders.map(f => `<option value="${esc(f.id)}" data-path="${esc(f.path)}" ${f.id === curId ? 'selected' : ''}>📁 ${esc(f.path)}</option>`).join('');
-      }
-      document.getElementById('drive-current-path-label').textContent = appState.obsidianVault.selectedFolderPath || '/Obsidian';
-      updateVaultKeywordsBadge();
-    }
-
-    async function loadObsidianVaultFolders(silent = false) {
-      document.getElementById('drive-files-count').textContent = 'Scansione...';
-      try {
-        const data = await (await fetch(`${OBSIDIAN_SCRIPT_URL}?action=folders`)).json();
-        if (!data.ok) throw new Error(data.error || 'Impossibile leggere le cartelle');
-        appState.obsidianVault.folders = data.folders || [];
-        appState.obsidianVault.keywords = data.vaultKeywords || [];
-        appState.obsidianVault.fileIndex = data.fileIndex || {};
-        if (!appState.obsidianVault.selectedFolderId && data.rootId) {
-          appState.obsidianVault.selectedFolderId = data.rootId;
-          appState.obsidianVault.selectedFolderPath = data.rootName || '/Obsidian';
-        }
-        saveState();
-        renderObsidianFolderSelect();
-        renderObsidianLivePreview();
-        if (!silent) showToast(`Vault caricato: ${data.folders.length} cartelle, ${data.vaultKeywords.length} note indicizzate!`, 'success');
-        await listObsidianFolderFiles(appState.obsidianVault.selectedFolderId);
-      } catch (err) {
-        document.getElementById('drive-files-count').textContent = 'Errore';
-        showToast('Errore Drive (aggiorna Codice.gs con Nuova Versione): ' + err.message, 'error');
-      }
-    }
-
-    function renderDriveSidebarList() {
-      const list = document.getElementById('drive-files-list');
-      const q = (document.getElementById('obs-file-search').value || '').trim().toLowerCase();
-
-      // Se l'utente sta cercando qualcosa, cerca su tutto il Vault indicizzato!
-      if (q.length >= 2 && Object.keys(appState.obsidianVault.fileIndex || {}).length) {
-        const hits = Object.values(appState.obsidianVault.fileIndex).filter(f => f.name.toLowerCase().includes(q) || f.path.toLowerCase().includes(q)).slice(0, 40);
-        list.innerHTML = hits.length
-          ? hits.map(f => `
-              <button data-fid="${esc(f.id)}" data-fpath="${esc(f.path)}" class="w-full text-left bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 hover:border-mystic-500/60 rounded-lg px-2.5 py-2 text-xs transition">
-                <div class="text-emerald-300 font-medium truncate">📄 ${esc(f.name)}</div>
-                <div class="text-[10px] text-slate-500 truncate">${esc(f.path)}</div>
-              </button>`).join('')
-          : '<p class="text-xs text-slate-500 p-2">Nessuna nota trovata nel Vault.</p>';
-      } else {
-        const foldersHtml = (lastDriveFilesCache.subfolders || []).map(sf => `
-          <button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="w-full text-left bg-obsidian-900 hover:bg-obsidian-800 border border-gold-500/25 rounded-lg px-2.5 py-2 text-xs text-gold-300 flex items-center gap-2 transition">
-            <span>📁</span><span class="truncate font-semibold">${esc(sf.name)}</span>
-          </button>`).join('');
-        const filesHtml = (lastDriveFilesCache.files || []).map(f => `
-          <button data-fid="${esc(f.id)}" class="w-full text-left bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 hover:border-emerald-500/60 rounded-lg px-2.5 py-2 text-xs text-emerald-300 flex items-center justify-between gap-2 transition">
-            <span class="truncate">📄 ${esc(f.name)}</span>
-            <span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span>
-          </button>`).join('');
-        list.innerHTML = (foldersHtml + filesHtml) || '<p class="text-xs text-slate-500 p-2">Cartella vuota.</p>';
-      }
-
-      list.querySelectorAll('[data-open-sub]').forEach(b => {
-        b.onclick = () => {
-          const subId = b.dataset.openSub;
-          const found = appState.obsidianVault.folders.find(x => x.id === subId);
-          appState.obsidianVault.selectedFolderId = subId;
-          appState.obsidianVault.selectedFolderPath = found ? found.path : (appState.obsidianVault.selectedFolderPath + '/' + b.dataset.subName);
-          saveState();
-          renderObsidianFolderSelect();
-          listObsidianFolderFiles(subId);
-        };
+      const nodes = Array.from(nodeMap.values()).slice(0, 48);
+      edges.forEach(([a, b]) => {
+        const na = nodeMap.get(a), nb = nodeMap.get(b);
+        if (na) na.degree++;
+        if (nb) nb.degree++;
       });
 
-      list.querySelectorAll('[data-fid]').forEach(b => {
-        b.onclick = async () => {
-          showToast('Apertura nota...', 'info');
-          const d = await (await fetch(`${OBSIDIAN_SCRIPT_URL}?action=read&fileId=${encodeURIComponent(b.dataset.fid)}`)).json();
-          if (d.ok) {
-            openObsidianEditor({
-              fileId: d.id,
-              name: d.name,
-              content: d.content,
-              folderId: d.folderId || appState.obsidianVault.selectedFolderId || '',
-              folderPath: b.dataset.fpath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
-            }, true);
-          }
-        };
+      const cx = W / 2, cy = H / 2;
+      const rx = Math.max(90, W * 0.36), ry = Math.max(90, H * 0.36);
+      nodes.forEach((n, idx) => {
+        const ang = (idx / Math.max(1, nodes.length)) * Math.PI * 2;
+        const ring = n.degree > 1 ? 0.58 : 0.92;
+        n.x = cx + Math.cos(ang) * rx * ring;
+        n.y = cy + Math.sin(ang) * ry * ring;
+        n.r = Math.min(13, 6 + n.degree * 1.5);
       });
-    }
+      obsGraphNodes = nodes;
 
-    document.getElementById('obs-file-search').oninput = renderDriveSidebarList;
+      ctx.clearRect(0, 0, W, H);
+      // Disegna archi
+      ctx.strokeStyle = 'rgba(139, 92, 246, 0.35)';
+      ctx.lineWidth = 1.2;
+      edges.forEach(([a, b]) => {
+        const na = nodeMap.get(a), nb = nodeMap.get(b);
+        if (!na || !nb || na.x === undefined || nb.x === undefined) return;
+        ctx.beginPath();
+        ctx.moveTo(na.x, na.y);
+        ctx.lineTo(nb.x, nb.y);
+        ctx.stroke();
+      });
 
-    async function listObsidianFolderFiles(folderId) {
-      document.getElementById('drive-files-count').textContent = 'Caricamento...';
-      try {
-        const q = folderId ? `&folderId=${encodeURIComponent(folderId)}` : '';
-        const data = await (await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list${q}`)).json();
-        if (!data.ok) throw new Error(data.error);
-        lastDriveFilesCache = { subfolders: data.subfolders || [], files: data.files || [] };
-        document.getElementById('drive-files-count').textContent = `${lastDriveFilesCache.subfolders.length} cart. • ${lastDriveFilesCache.files.length} file`;
-        renderDriveSidebarList();
-      } catch (err) {
-        showToast('Errore elenco Drive: ' + err.message, 'error');
+      // Disegna nodi ed etichette
+      const colors = { note: '#a78bfa', pg: '#f0b956', png: '#34d399' };
+      nodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fillStyle = colors[n.kind] || '#a78bfa';
+        ctx.fill();
+        ctx.strokeStyle = '#0b0d11';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label.slice(0, 20), n.x, n.y + n.r + 13);
+      });
+
+      if (!nodes.length) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Sincronizza le note della campagna o aggiungi [[Wikilink]] per popolare il Grafo.', W / 2, H / 2);
       }
     }
 
-    document.getElementById('btn-load-vault-folders').onclick = () => loadObsidianVaultFolders(false);
-    document.getElementById('obsidian-folder-select').onchange = (e) => {
-      const opt = e.target.options[e.target.selectedIndex];
-      appState.obsidianVault.selectedFolderId = e.target.value;
-      appState.obsidianVault.selectedFolderPath = opt?.dataset?.path || '/Obsidian';
-      saveState();
-      renderObsidianFolderSelect();
-      listObsidianFolderFiles(e.target.value);
-    };
-    document.getElementById('btn-sync-drive').onclick = () => {
-      listObsidianFolderFiles(appState.obsidianVault.selectedFolderId);
-    };
-
-    document.getElementById('btn-create-drive-folder').onclick = async () => {
-      const name = await showPrompt(
-        'Nuova Sottocartella Obsidian',
-        'Verrà creata dentro: ' + (appState.obsidianVault.selectedFolderPath || '/Obsidian')
-      );
-      if (!name || !name.trim()) return;
-      try {
-        const res = await fetch(OBSIDIAN_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'createFolder',
-            parentFolderId: appState.obsidianVault.selectedFolderId || '',
-            name: name.trim()
-          })
-        });
-        const d = await res.json();
-        if (!d.ok) throw new Error(d.error);
-        showToast(`Sottocartella "${d.name}" creata su Obsidian!`, 'success');
-        await loadObsidianVaultFolders(true);
-      } catch (err) {
-        showToast('Errore creazione cartella: ' + err.message, 'error');
+    document.getElementById('btn-obs-graph-refresh').onclick = renderObsidianGraph;
+    document.getElementById('obs-graph-canvas').onclick = (e) => {
+      const canvas = e.currentTarget;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const hit = obsGraphNodes.find(n => Math.hypot(n.x - x, n.y - y) <= n.r + 8);
+      if (hit) {
+        setObsidianViewMode('split');
+        openObsidianNoteByWikilink(hit.label);
       }
     };
 
@@ -3509,6 +3834,17 @@
       document.getElementById('obsidian-note-tags').value = tags;
       document.getElementById('obsidian-include-yaml').checked = !content.trimStart().startsWith('---');
       document.getElementById('editor-target-folder-badge').textContent = 'Cartella: ' + editorCtx.folderPath;
+
+      // Aggiunge o aggiorna la scheda nella barra Tabs stile Obsidian
+      const tabKey = fileId || name.toLowerCase();
+      activeObsTabKey = tabKey;
+      const existingTab = obsTabs.find(t => t.key === tabKey);
+      const tabPayload = { key: tabKey, fileId, name, content, type, tags, folderId: editorCtx.folderId, folderPath: editorCtx.folderPath };
+      if (existingTab) Object.assign(existingTab, tabPayload);
+      else obsTabs.push(tabPayload);
+      if (obsTabs.length > 10) obsTabs.shift();
+      renderObsidianTabsBar();
+
       renderObsidianLivePreview();
     }
 
@@ -3555,6 +3891,429 @@
         renderObsidianLivePreview();
       };
     });
+
+    // --- Funzioni complete Obsidian Integrato (Vault, Ricerca, Anteprima Markdown, Wikilink, Backlink) ---
+    function updateVaultKeywordsBadge() {
+      const badge = document.getElementById('vault-keywords-count');
+      if (badge) badge.textContent = getAllCandidateKeywords().length;
+    }
+
+    function renderObsidianFolderSelect() {
+      const sel = document.getElementById('obsidian-folder-select');
+      if (!sel) return;
+      const folders = appState.obsidianVault.folders || [];
+      sel.innerHTML = `<option value="">/ (Cartella Principale Obsidian)</option>` +
+        folders.map(f => `<option value="${esc(f.id)}" data-path="${esc(f.path)}">${esc(f.path)}</option>`).join('');
+      if (appState.obsidianVault.selectedFolderId && folders.some(f => f.id === appState.obsidianVault.selectedFolderId)) {
+        sel.value = appState.obsidianVault.selectedFolderId;
+      }
+      const pathLbl = document.getElementById('drive-current-path-label');
+      if (pathLbl) pathLbl.textContent = appState.obsidianVault.selectedFolderPath || '/Obsidian';
+    }
+
+    async function loadObsidianVaultFolders(silent = false) {
+      if (!silent) showToast('Scansione cartelle e note Obsidian su Google Drive...', 'info');
+      try {
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=folders`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Impossibile leggere il Vault Obsidian');
+
+        appState.obsidianVault.folders = data.folders || [];
+        appState.obsidianVault.keywords = data.vaultKeywords || [];
+        appState.obsidianVault.fileIndex = data.fileIndex || {};
+        if (!appState.obsidianVault.selectedFolderPath) {
+          appState.obsidianVault.selectedFolderPath = '/' + (data.rootName || 'Obsidian');
+        }
+        saveState();
+        renderObsidianFolderSelect();
+        updateVaultKeywordsBadge();
+        await loadDriveFolderFiles(appState.obsidianVault.selectedFolderId || '', true);
+        if (!silent) showToast(`Vault sincronizzato: ${appState.obsidianVault.folders.length} cartelle e ${appState.obsidianVault.keywords.length} note indicizzate!`, 'success');
+      } catch (err) {
+        showToast('Errore connessione Obsidian (Drive): ' + err.message, 'error');
+      }
+    }
+
+    async function loadDriveFolderFiles(folderId = '', silent = false) {
+      const countEl = document.getElementById('drive-files-count');
+      if (countEl) countEl.textContent = 'Caricamento...';
+      try {
+        const q = folderId ? `&folderId=${encodeURIComponent(folderId)}` : '';
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list${q}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Errore lettura cartella Drive');
+        lastDriveFilesCache = {
+          folderId: data.folderId || folderId,
+          folderName: data.folderName || 'Obsidian',
+          subfolders: data.subfolders || [],
+          files: data.files || []
+        };
+        renderDriveFilesList(document.getElementById('obs-file-search')?.value || '');
+        if (!silent) showToast(`Cartella "${lastDriveFilesCache.folderName}" aggiornata.`, 'info');
+      } catch (err) {
+        if (countEl) countEl.textContent = 'Errore';
+        showToast('Errore lettura file Drive: ' + err.message, 'error');
+      }
+    }
+
+    function renderDriveFilesList(searchQuery = '') {
+      const listEl = document.getElementById('drive-files-list');
+      const countEl = document.getElementById('drive-files-count');
+      if (!listEl) return;
+
+      const q = searchQuery.trim().toLowerCase();
+      // Se l'utente sta cercando, cerca in tutto l'indice globale del Vault
+      if (q) {
+        const matches = Object.values(appState.obsidianVault.fileIndex || {})
+          .filter(f => f.title.toLowerCase().includes(q) || (f.path || '').toLowerCase().includes(q))
+          .slice(0, 50);
+        if (countEl) countEl.textContent = `${matches.length} risultati`;
+        if (!matches.length) {
+          listEl.innerHTML = `<p class="text-xs text-slate-500 p-2">Nessuna nota trovata per "${esc(searchQuery)}".</p>`;
+          return;
+        }
+        listEl.innerHTML = matches.map((f, i) => `
+          <button data-search-file="${i}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 hover:border-mystic-500/40 transition text-xs">
+            <div class="font-semibold text-emerald-300 truncate">📄 ${esc(f.name)}</div>
+            <div class="text-[10px] text-slate-500 truncate">${esc(f.path)}</div>
+          </button>`).join('');
+        listEl.querySelectorAll('[data-search-file]').forEach(btn => {
+          btn.onclick = () => {
+            const f = matches[+btn.dataset.searchFile];
+            openDriveFileById(f.id, f.name, f.folderId, f.path);
+          };
+        });
+        return;
+      }
+
+      const subs = lastDriveFilesCache.subfolders || [];
+      const files = lastDriveFilesCache.files || [];
+      if (countEl) countEl.textContent = `${subs.length} cartelle • ${files.length} file`;
+
+      if (!subs.length && !files.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 p-2">Cartella vuota o non ancora sincronizzata. Premi "↻ Sincronizza Vault".</p>`;
+        return;
+      }
+
+      listEl.innerHTML =
+        subs.map(sf => `
+          <button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900/90 hover:bg-obsidian-800 border border-obsidian-800 hover:border-gold-500/40 flex items-center gap-2 text-xs text-gold-300 font-semibold transition">
+            <span>📁</span><span class="truncate">${esc(sf.name)}</span>
+          </button>`).join('') +
+        files.map((f, idx) => {
+          const isMd = f.name.toLowerCase().endsWith('.md');
+          return `
+            <button data-open-file="${idx}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900/70 hover:bg-obsidian-800 border border-obsidian-800 hover:border-emerald-500/40 flex items-center justify-between gap-2 text-xs transition">
+              <span class="truncate ${isMd ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${isMd ? '📄 ' : '📎 '}${esc(f.name)}</span>
+              <span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span>
+            </button>`;
+        }).join('');
+
+      listEl.querySelectorAll('[data-open-sub]').forEach(btn => {
+        btn.onclick = () => {
+          const sid = btn.dataset.openSub;
+          const found = (appState.obsidianVault.folders || []).find(f => f.id === sid);
+          appState.obsidianVault.selectedFolderId = sid;
+          appState.obsidianVault.selectedFolderPath = found ? found.path : ((appState.obsidianVault.selectedFolderPath || '/Obsidian') + '/' + btn.dataset.subName);
+          saveState();
+          renderObsidianFolderSelect();
+          loadDriveFolderFiles(sid, true);
+        };
+      });
+
+      listEl.querySelectorAll('[data-open-file]').forEach(btn => {
+        btn.onclick = () => {
+          const f = files[+btn.dataset.openFile];
+          if (!f) return;
+          if (!f.name.toLowerCase().endsWith('.md') && !f.name.toLowerCase().endsWith('.txt')) {
+            return showToast('Puoi modificare direttamente i file .md e .txt qui dentro.', 'info');
+          }
+          openDriveFileById(f.id, f.name, lastDriveFilesCache.folderId, appState.obsidianVault.selectedFolderPath);
+        };
+      });
+    }
+
+    async function openDriveFileById(fileId, fallbackName = 'nota.md', fallbackFolderId = '', fallbackPath = '/Obsidian') {
+      showToast(`Apertura "${fallbackName}"...`, 'info');
+      try {
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=read&fileId=${encodeURIComponent(fileId)}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Impossibile leggere il file');
+        openObsidianEditor({
+          fileId: data.id,
+          name: data.name || fallbackName,
+          content: data.content || '',
+          folderId: data.folderId || fallbackFolderId || appState.obsidianVault.selectedFolderId || '',
+          folderPath: fallbackPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
+        }, true);
+      } catch (err) {
+        showToast('Errore lettura nota: ' + err.message, 'error');
+      }
+    }
+
+    async function openObsidianNoteByWikilink(targetTitle) {
+      const clean = String(targetTitle || '').trim();
+      if (!clean) return;
+      const key = clean.toLowerCase();
+
+      // 1. Cerca prima nell'indice globale di Google Drive
+      const idxHit = (appState.obsidianVault.fileIndex || {})[key];
+      if (idxHit && idxHit.id) {
+        return openDriveFileById(idxHit.id, idxHit.name, idxHit.folderId, idxHit.path);
+      }
+
+      // 2. Cerca nelle note già sincronizzate della campagna attiva
+      const camp = getActiveCampaign();
+      const localHit = (camp?.syncedNotes || []).find(n => n.name.replace(/\.md$/i, '').trim().toLowerCase() === key);
+      if (localHit) {
+        return openObsidianEditor({
+          fileId: localHit.id,
+          name: localHit.name,
+          content: localHit.content,
+          folderId: camp.obsidianFolderId || appState.obsidianVault.selectedFolderId || '',
+          folderPath: camp.obsidianFolderPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
+        }, true);
+      }
+
+      // 3. Se non esiste ancora, crea una nuova nota pronta da salvare
+      openObsidianEditor({
+        fileId: '',
+        name: `${clean}.md`,
+        content: `# ${clean}\n\n`,
+        folderId: camp?.obsidianFolderId || appState.obsidianVault.selectedFolderId || '',
+        folderPath: camp?.obsidianFolderPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
+      }, true);
+      showToast(`Nota "${clean}" non trovata nel Vault: bozza pronta da creare!`, 'info');
+    }
+
+    function renderObsidianLivePreview() {
+      const prev = document.getElementById('obs-live-preview');
+      const ta = document.getElementById('obsidian-note-content');
+      const nameInp = document.getElementById('obsidian-note-name');
+      const backlinksBar = document.getElementById('obs-backlinks-bar');
+      if (!prev || !ta) return;
+
+      const raw = ta.value || '';
+      const currentName = (nameInp?.value || '').trim();
+
+      // Mantieni sincronizzata la scheda attiva in obsTabs
+      const activeTab = obsTabs.find(t => t.key === activeObsTabKey);
+      if (activeTab) {
+        activeTab.content = raw;
+        if (currentName) activeTab.name = currentName;
+      }
+
+      if (!raw.trim()) {
+        prev.innerHTML = `<p class="text-slate-500 text-xs">Anteprima Obsidian live: scrivi o apri una nota dalla barra a sinistra. Clicca su qualsiasi [[Link]] per navigare nel Vault!</p>`;
+      } else {
+        let yamlBadge = '';
+        let body = raw;
+        const fmMatch = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+        if (fmMatch) {
+          body = raw.slice(fmMatch[0].length);
+          const props = fmMatch[1].split('\n').map(l => l.trim()).filter(Boolean);
+          yamlBadge = `<div class="mb-3 p-2.5 rounded-xl bg-obsidian-900 border border-obsidian-800 text-[11px] text-slate-400 font-mono space-y-0.5"><div class="text-[10px] uppercase font-bold text-mystic-400 mb-1">Proprietà Obsidian</div>${props.map(p => `<div>${esc(p)}</div>`).join('')}</div>`;
+        }
+
+        const fileIndex = appState.obsidianVault.fileIndex || {};
+        const formatInline = (line) => {
+          let html = esc(line);
+          // [[Target|Alias]] o [[Target]]
+          html = html.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
+            const exists = Boolean(fileIndex[target.trim().toLowerCase()]);
+            const cls = exists ? 'obs-wikilink' : 'obs-wikilink obs-wikilink-missing';
+            return `<button type="button" data-open-wikilink="${esc(target.trim())}" class="${cls}">${esc((alias || target).trim())}</button>`;
+          });
+          html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+          html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-slate-100">$1</strong>');
+          html = html.replace(/\*([^*]+)\*/g, '<em class="text-slate-200">$1</em>');
+          return html;
+        };
+
+        const lines = body.split('\n');
+        let out = [];
+        let inList = false;
+        lines.forEach(line => {
+          const trimmed = line.trim();
+          if (/^[-*]\s+/.test(trimmed)) {
+            if (!inList) { out.push('<ul>'); inList = true; }
+            out.push(`<li>${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
+            return;
+          }
+          if (inList) { out.push('</ul>'); inList = false; }
+
+          if (/^###\s+/.test(trimmed)) out.push(`<h3>${formatInline(trimmed.slice(4))}</h3>`);
+          else if (/^##\s+/.test(trimmed)) out.push(`<h2>${formatInline(trimmed.slice(3))}</h2>`);
+          else if (/^#\s+/.test(trimmed)) out.push(`<h1>${formatInline(trimmed.slice(2))}</h1>`);
+          else if (/^>\s*/.test(trimmed)) out.push(`<blockquote>${formatInline(trimmed.replace(/^>\s*/, ''))}</blockquote>`);
+          else if (/^---+$/.test(trimmed)) out.push('<hr />');
+          else if (trimmed === '') out.push('');
+          else out.push(`<p>${formatInline(line)}</p>`);
+        });
+        if (inList) out.push('</ul>');
+
+        prev.innerHTML = yamlBadge + out.join('\n');
+        prev.querySelectorAll('[data-open-wikilink]').forEach(btn => {
+          btn.onclick = () => openObsidianNoteByWikilink(btn.dataset.openWikilink);
+        });
+      }
+
+      // Aggiorna pannello Backlink (note locali sincronizzate o aperte che citano questa nota)
+      if (backlinksBar) {
+        const selfTitle = currentName.replace(/\.md$/i, '').trim().toLowerCase();
+        const links = [];
+        if (selfTitle) {
+          const camp = getActiveCampaign();
+          const pool = [...(camp?.syncedNotes || []), ...obsTabs];
+          const seen = new Set();
+          pool.forEach(n => {
+            const t = (n.name || '').replace(/\.md$/i, '').trim();
+            if (!t || t.toLowerCase() === selfTitle || seen.has(t.toLowerCase())) return;
+            const re = new RegExp(`\\[\\[${escapeRegExp(selfTitle)}(?:\\|[^\\]]+)?\\]\\]`, 'i');
+            if (re.test(n.content || '')) {
+              seen.add(t.toLowerCase());
+              links.push(t);
+            }
+          });
+        }
+        backlinksBar.innerHTML = `<span class="text-slate-500 font-semibold">Backlink (Note che citano questa):</span>` + (
+          links.length
+            ? links.map(t => `<button type="button" data-open-backlink="${esc(t)}" class="obs-wikilink text-xs">${esc(t)}</button>`).join('')
+            : `<span class="text-slate-600">Nessun backlink locale rilevato.</span>`
+        );
+        backlinksBar.querySelectorAll('[data-open-backlink]').forEach(b => {
+          b.onclick = () => openObsidianNoteByWikilink(b.dataset.openBacklink);
+        });
+      }
+    }
+
+    // Listener controlli Obsidian Integrato
+    document.getElementById('btn-load-vault-folders').onclick = () => loadObsidianVaultFolders(false);
+    document.getElementById('btn-sync-drive').onclick = () => loadDriveFolderFiles(appState.obsidianVault.selectedFolderId || '', false);
+    document.getElementById('obsidian-folder-select').onchange = (e) => {
+      const sel = e.target;
+      const opt = sel.options[sel.selectedIndex];
+      appState.obsidianVault.selectedFolderId = sel.value || '';
+      appState.obsidianVault.selectedFolderPath = sel.value ? (opt?.dataset.path || opt?.textContent || '/Obsidian') : '/Obsidian';
+      saveState();
+      const pathLbl = document.getElementById('drive-current-path-label');
+      if (pathLbl) pathLbl.textContent = appState.obsidianVault.selectedFolderPath;
+      loadDriveFolderFiles(appState.obsidianVault.selectedFolderId, true);
+    };
+    document.getElementById('obs-file-search').oninput = (e) => renderDriveFilesList(e.target.value);
+    document.getElementById('obsidian-note-content').oninput = () => renderObsidianLivePreview();
+    document.getElementById('obsidian-note-name').oninput = () => { renderObsidianLivePreview(); renderObsidianTabsBar(); };
+
+    document.getElementById('btn-create-drive-folder').onclick = async () => {
+      const name = await showPrompt('Nuova Cartella Obsidian', 'Verrà creata dentro la cartella attualmente selezionata su Google Drive:');
+      if (!name) return;
+      try {
+        const res = await fetch(OBSIDIAN_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'createFolder',
+            parentFolderId: appState.obsidianVault.selectedFolderId || '',
+            name
+          })
+        });
+        const d = await res.json();
+        if (!d.ok) throw new Error(d.error || 'Errore creazione cartella');
+        showToast(`Cartella "${d.name}" creata su Google Drive!`, 'success');
+        await loadObsidianVaultFolders(true);
+      } catch (err) {
+        showToast('Errore creazione cartella: ' + err.message, 'error');
+      }
+    };
+
+    document.getElementById('btn-obs-toggle-expand').onclick = () => {
+      const shell = document.getElementById('obsidian-workspace-shell');
+      const btn = document.getElementById('btn-obs-toggle-expand');
+      const expanded = shell.classList.toggle('obs-expanded');
+      btn.textContent = expanded ? '✕ Riduci' : '⛶ Espandi';
+      if (obsViewMode === 'graph') setTimeout(renderObsidianGraph, 80);
+    };
+
+    document.getElementById('btn-obs-back').onclick = () => {
+      const prev = obsHistory.pop();
+      if (!obsHistory.length) document.getElementById('btn-obs-back').classList.add('hidden');
+      if (prev) openObsidianEditor(prev, false);
+    };
+
+    document.getElementById('btn-obs-send-to-board').onclick = () => {
+      const title = (document.getElementById('obsidian-note-name').value || 'Nota Obsidian').replace(/\.md$/i, '').trim();
+      const content = (document.getElementById('obsidian-note-content').value || '').replace(/^---[\s\S]*?---\s*/, '').trim();
+      if (!content) return showToast('La nota è vuota.', 'warn');
+      const camp = getActiveCampaign();
+      appState.infoBoard.unshift({
+        id: uid(),
+        campaignId: camp ? camp.id : '',
+        title,
+        category: 'Nota',
+        content,
+        targetPcId: 'all',
+        visibility: 'private',
+        createdAt: Date.now()
+      });
+      saveState();
+      renderInfoBoard();
+      switchLibrarySubTab('board');
+      showToast(`"${title}" copiata in Private (Solo Master)!`, 'success');
+    };
+
+    // --- 8C. FILE LOCALI OFFLINE (INDEXEDDB) ---
+    document.getElementById('library-file-input').onchange = async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      for (const f of files) {
+        await dbPut('libraryFiles', {
+          id: uid(),
+          name: f.name,
+          type: f.type || 'application/octet-stream',
+          size: f.size,
+          blob: f,
+          addedAt: Date.now()
+        });
+      }
+      e.target.value = '';
+      renderLibrary();
+      showToast(`${files.length} file salvati nell'archivio locale offline!`, 'success');
+    };
+
+    async function renderLibrary() {
+      const list = document.getElementById('library-list');
+      if (!list || !db) return;
+      const items = await dbGetAll('libraryFiles');
+      if (!items.length) {
+        list.innerHTML = `<div class="col-span-full bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-xs text-slate-400">Nessun file salvato offline. Premi "+ Carica File Locale" per archiviare PDF, Word, mappe o documenti solo su questo dispositivo.</div>`;
+        return;
+      }
+      list.innerHTML = '';
+      for (const item of items) {
+        const url = await getUrl(item);
+        const ext = (item.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 5);
+        const card = document.createElement('div');
+        card.className = 'bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <span class="inline-block px-2 py-0.5 rounded-md bg-mystic-600/25 text-mystic-300 text-[10px] font-bold mb-1">${esc(ext)}</span>
+              <div class="font-semibold text-sm text-slate-100 truncate" title="${esc(item.name)}">${esc(item.name)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">${formatBytes(item.size)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-obsidian-800">
+            <a href="${url}" target="_blank" download="${esc(item.name)}" class="flex-1 text-center py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-semibold text-gold-300">Apri / Scarica</a>
+            <button data-del-lib="${esc(item.id)}" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-red-600/60 text-xs text-slate-400 hover:text-white">Elimina</button>
+          </div>`;
+        card.querySelector('[data-del-lib]').onclick = async () => {
+          if (await showConfirm('Elimina File Offline', `Eliminare "${item.name}" da questo dispositivo?`)) {
+            await dbDelete('libraryFiles', item.id);
+            renderLibrary();
+          }
+        };
+        list.appendChild(card);
+      }
+    }
 
     // =========================================================================
     // SISTEMA PAROLE CHIAVE & CONFERMA COLLEGAMENTI [[OBSIDIAN]]
@@ -4117,9 +4876,19 @@
     // =========================================================================
     // 10. AVVIO
     // =========================================================================
-    // 9B. VISTA TELEFONO GIOCATORI (?giocatore=1) — 1 SOLA LETTURA JSON
+    // 9B. VISTA TELEFONO GIOCATORI (?giocatore=1) — 1 SOLA LETTURA JSON + CHAT + NOTIFICHE + CREA PG
     // =========================================================================
-    let pmvState = { data: null, updatedAt: '', campId: '', pcId: '' };
+    let pmvState = {
+      data: null,
+      hub: { occupiedPcs: {}, playerCreatedPcs: [], messages: [], lastNotice: null },
+      updatedAt: '',
+      campId: '',
+      pcId: '',
+      activeTab: 'sheet',
+      seenMsgIds: new Set(),
+      seenInfoIds: new Set(),
+      lastNoticeId: ''
+    };
 
     function pmvRollQuick(label, mod) {
       const r = Math.floor(Math.random() * 20) + 1;
@@ -4129,15 +4898,92 @@
       banner.classList.remove('hidden');
     }
 
+    function getMergedCampaignsForPlayer() {
+      const baseCamps = JSON.parse(JSON.stringify(pmvState.data?.campaigns || []));
+      const created = pmvState.hub?.playerCreatedPcs || [];
+      created.forEach(entry => {
+        const camp = baseCamps.find(c => c.id === entry.campaignId);
+        if (camp && entry.pc && !camp.pcs.some(p => p.id === entry.pc.id)) {
+          camp.pcs.push(entry.pc);
+        }
+      });
+      return baseCamps;
+    }
+
+    function showPmvNotifBanner(title, body, targetTab) {
+      const banner = document.getElementById('pmv-notif-banner');
+      document.getElementById('pmv-notif-title').textContent = title;
+      document.getElementById('pmv-notif-body').textContent = body || '';
+      banner.classList.remove('hidden');
+      document.getElementById('pmv-notif-open').onclick = () => {
+        banner.classList.add('hidden');
+        if (targetTab) switchPmvTab(targetTab);
+      };
+      playNotifSound();
+      sendSystemNotification(title, body || '');
+    }
+
+    function updatePmvBadges() {
+      if (!pmvState.pcId) return;
+      const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+      const pubInfos = (pmvState.data?.publicInfo || [])
+        .filter(i => (!i.campaignId || (camp && i.campaignId === camp.id)) && (i.targetPcId === 'all' || i.targetPcId === pmvState.pcId));
+      const unreadInfo = pubInfos.filter(i => !pmvState.seenInfoIds.has(i.id)).length;
+
+      const dmMsgs = (pmvState.hub?.messages || [])
+        .filter(m => m.sender === 'dm' && (!m.campaignId || !camp || m.campaignId === camp.id) && (m.pcId === 'all' || m.pcId === pmvState.pcId));
+      const unreadChat = dmMsgs.filter(m => !pmvState.seenMsgIds.has(m.id)).length;
+
+      const bInfo = document.getElementById('pmv-badge-info');
+      const bChat = document.getElementById('pmv-badge-chat');
+      if (bInfo) {
+        if (unreadInfo > 0 && pmvState.activeTab !== 'info') { bInfo.textContent = unreadInfo; bInfo.classList.remove('hidden'); }
+        else bInfo.classList.add('hidden');
+      }
+      if (bChat) {
+        if (unreadChat > 0 && pmvState.activeTab !== 'chat') { bChat.textContent = unreadChat; bChat.classList.remove('hidden'); }
+        else bChat.classList.add('hidden');
+      }
+    }
+
+    async function claimPcLock(pc) {
+      if (!window.SchermoDMCloud || !pc) return;
+      try {
+        const hub = await window.SchermoDMCloud.getHub();
+        hub.occupiedPcs = hub.occupiedPcs || {};
+        hub.occupiedPcs[pc.id] = {
+          clientId: DEVICE_CLIENT_ID,
+          label: pc.player || pc.name,
+          updatedAt: Date.now()
+        };
+        pmvState.hub = hub;
+        await window.SchermoDMCloud.saveHub(hub);
+      } catch (_) {}
+    }
+
+    async function releasePcLock(pcId) {
+      if (!window.SchermoDMCloud || !pcId) return;
+      try {
+        const hub = await window.SchermoDMCloud.getHub();
+        if (hub.occupiedPcs && hub.occupiedPcs[pcId] && hub.occupiedPcs[pcId].clientId === DEVICE_CLIENT_ID) {
+          delete hub.occupiedPcs[pcId];
+          pmvState.hub = hub;
+          await window.SchermoDMCloud.saveHub(hub);
+        }
+      } catch (_) {}
+    }
+
     async function loadPlayersCloudData() {
       const meta = document.getElementById('pmv-sync-meta');
       if (meta) meta.textContent = 'Aggiornamento dal Master (1 lettura JSON)...';
       let snap = null;
       try {
-        if (window.SchermoDMCloud) snap = await window.SchermoDMCloud.pullPublicSnapshot();
+        if (window.SchermoDMCloud) {
+          snap = await window.SchermoDMCloud.pullPublicSnapshot();
+          pmvState.hub = await window.SchermoDMCloud.getHub();
+        }
       } catch (_) {}
       if (!snap || !snap.data || !Array.isArray(snap.data.campaigns)) {
-        // Fallback cache locale (comodo quando il DM testa in anteprima sul proprio dispositivo)
         try {
           const cached = JSON.parse(localStorage.getItem('schermodm_public_cache') || 'null');
           if (cached && cached.data) snap = cached;
@@ -4157,34 +5003,117 @@
     }
 
     function populatePmvSelectors() {
-      const camps = pmvState.data?.campaigns || [];
+      const camps = getMergedCampaignsForPlayer();
       const cSel = document.getElementById('pmv-camp-select');
-      const pSel = document.getElementById('pmv-pc-select');
+      const cardsBox = document.getElementById('pmv-pc-cards');
       cSel.innerHTML = camps.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.system)})</option>`).join('') || '<option value="">Nessuna campagna</option>';
       if (pmvState.campId && camps.some(c => c.id === pmvState.campId)) cSel.value = pmvState.campId;
 
-      const fillPcs = () => {
+      const renderCards = () => {
         const camp = camps.find(c => c.id === cSel.value);
+        pmvState.campId = camp ? camp.id : '';
+        const dndFields = document.getElementById('pmv-new-dnd-fields');
+        if (dndFields) dndFields.classList.toggle('hidden', !isDnd5e2014(camp));
+
         const pcs = camp?.pcs || [];
-        pSel.innerHTML = pcs.map(p => `<option value="${esc(p.id)}">${esc(p.name)}${p.player ? ' (' + esc(p.player) + ')' : ''}</option>`).join('') || '<option value="">Nessun PG disponibile</option>';
-        if (pmvState.pcId && pcs.some(p => p.id === pmvState.pcId)) pSel.value = pmvState.pcId;
+        const occ = pmvState.hub?.occupiedPcs || {};
+        if (!pcs.length) {
+          cardsBox.innerHTML = `<div class="border border-dashed border-obsidian-700 rounded-xl p-4 text-center text-xs text-slate-400">Nessun personaggio ancora in questa campagna. Premi "+ Crea Nuovo PG" qui sopra!</div>`;
+          return;
+        }
+        cardsBox.innerHTML = pcs.map(p => {
+          const lock = occ[p.id];
+          const isMine = lock && lock.clientId === DEVICE_CLIENT_ID;
+          const isOccupiedByOther = Boolean(lock && !isMine);
+          return `
+            <button data-select-pc="${esc(p.id)}" ${isOccupiedByOther ? 'disabled' : ''} class="w-full text-left rounded-xl p-3 border flex items-center justify-between gap-2 transition touch-btn ${isOccupiedByOther ? 'bg-obsidian-950/60 border-obsidian-800 opacity-60 cursor-not-allowed' : 'bg-obsidian-950 hover:border-gold-400 border-obsidian-700 active:scale-[0.99]'}">
+              <div class="min-w-0">
+                <div class="font-bold text-sm ${isOccupiedByOther ? 'text-slate-400' : 'text-slate-100'} truncate">${esc(p.name)} ${isOccupiedByOther ? '<span class="text-xs font-semibold text-red-400">(🔒 Non disponibile)</span>' : ''}</div>
+                <div class="text-[11px] text-slate-400 truncate">${esc(p.role || 'Avventuriero')}${p.player ? ' • ' + esc(p.player) : ''}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${isOccupiedByOther ? 'bg-red-950/60 text-red-300 border border-red-500/30' : (isMine ? 'bg-gold-500/20 text-gold-300 border border-gold-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30')}">
+                ${isOccupiedByOther ? '(🔒) In uso' : (isMine ? 'Rientra' : 'Seleziona')}
+              </span>
+            </button>`;
+        }).join('');
+
+        cardsBox.querySelectorAll('[data-select-pc]').forEach(btn => {
+          btn.onclick = async () => {
+            const pc = pcs.find(x => x.id === btn.dataset.selectPc);
+            if (!pc) return;
+            pmvState.pcId = pc.id;
+            await claimPcLock(pc);
+            seedPmvSeenState();
+            renderPmvCharacterView();
+          };
+        });
       };
-      cSel.onchange = fillPcs;
-      fillPcs();
+
+      cSel.onchange = renderCards;
+      renderCards();
+    }
+
+    function seedPmvSeenState() {
+      const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+      (pmvState.data?.publicInfo || []).forEach(i => {
+        if ((!i.campaignId || (camp && i.campaignId === camp.id)) && (i.targetPcId === 'all' || i.targetPcId === pmvState.pcId)) {
+          pmvState.seenInfoIds.add(i.id);
+        }
+      });
+      (pmvState.hub?.messages || []).forEach(m => {
+        if (m.sender === 'dm' && (m.pcId === 'all' || m.pcId === pmvState.pcId)) {
+          pmvState.seenMsgIds.add(m.id);
+        }
+      });
+      if (pmvState.hub?.lastNotice?.id) pmvState.lastNoticeId = pmvState.hub.lastNotice.id;
+      updatePmvBadges();
     }
 
     function switchPmvTab(tab) {
+      pmvState.activeTab = tab;
       document.querySelectorAll('.pmv-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('pmv-tab-' + tab).classList.remove('hidden');
       document.querySelectorAll('.pmv-nav-btn').forEach(b => {
-        b.className = b.dataset.pmvTab === tab
-          ? 'pmv-nav-btn py-2 rounded-xl text-[11px] font-bold bg-gold-500/20 text-gold-400'
-          : 'pmv-nav-btn py-2 rounded-xl text-[11px] font-medium text-slate-400';
+        const active = b.dataset.pmvTab === tab;
+        b.className = active
+          ? 'pmv-nav-btn relative py-2 rounded-xl text-[10px] font-bold bg-gold-500/20 text-gold-400'
+          : 'pmv-nav-btn relative py-2 rounded-xl text-[10px] font-medium text-slate-400';
       });
+      if (tab === 'info') {
+        (pmvState.data?.publicInfo || []).forEach(i => pmvState.seenInfoIds.add(i.id));
+        updatePmvBadges();
+      }
+      if (tab === 'chat') {
+        (pmvState.hub?.messages || []).forEach(m => pmvState.seenMsgIds.add(m.id));
+        updatePmvBadges();
+        renderPmvChatMessages();
+      }
+    }
+
+    function renderPmvChatMessages() {
+      const box = document.getElementById('pmv-chat-messages');
+      if (!box || !pmvState.pcId) return;
+      const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+      const msgs = (pmvState.hub?.messages || []).filter(m =>
+        (!m.campaignId || !camp || m.campaignId === camp.id) &&
+        (m.pcId === 'all' || m.pcId === pmvState.pcId)
+      );
+      box.innerHTML = msgs.length ? msgs.map(m => {
+        const isMe = m.sender === 'player';
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <div class="max-w-[85%] rounded-2xl px-3.5 py-2 text-xs ${isMe ? 'bg-gold-500/20 border border-gold-500/40 text-gold-100' : 'bg-emerald-950/80 border border-emerald-500/40 text-emerald-100'}">
+              <div class="text-[10px] font-bold mb-0.5 ${isMe ? 'text-gold-400' : 'text-emerald-300'}">${isMe ? 'Tu' : (m.pcId === 'all' ? '📢 Master (a Tutti)' : '🔒 Master (Privato)')}</div>
+              <div class="whitespace-pre-wrap leading-relaxed">${esc(m.text)}</div>
+              <div class="text-[9px] text-slate-400 mt-1 text-right">${new Date(m.createdAt || Date.now()).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</div>
+            </div>
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-500 text-center py-8">Nessun messaggio col Master. Scrivi qui sotto per inviare un messaggio privato!</p>';
+      box.scrollTop = box.scrollHeight;
     }
 
     function renderPmvCharacterView() {
-      const camp = (pmvState.data?.campaigns || []).find(c => c.id === pmvState.campId);
+      const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
       const pc = (camp?.pcs || []).find(p => p.id === pmvState.pcId);
       if (!camp || !pc) return;
 
@@ -4340,7 +5269,37 @@
               <h4 class="font-bold text-sm text-slate-100">${esc(i.title)}</h4>
               <p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed">${esc(i.content)}</p>
             </div>`).join('')
-        : `<div class="bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-xs text-slate-400">Nessuna informazione pubblica condivisa dal Master al momento. Premi "↻ Aggiorna" in alto quando il DM ti invia qualcosa!</div>`;
+        : `<div class="bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-xs text-slate-400">Nessuna informazione pubblica condivisa dal Master al momento. Premi "↻" in alto quando il DM ti invia qualcosa!</div>`;
+
+      renderPmvChatMessages();
+      updatePmvBadges();
+    }
+
+    async function sendPlayerChatMessage() {
+      const inp = document.getElementById('pmv-chat-input');
+      const text = inp.value.trim();
+      if (!text || !pmvState.pcId) return;
+      if (!window.SchermoDMCloud) return showToast('Connessione Cloud non pronta.', 'error');
+      const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+      const pc = (camp?.pcs || []).find(p => p.id === pmvState.pcId);
+      inp.value = '';
+      try {
+        const hub = await window.SchermoDMCloud.getHub();
+        hub.messages = [...(hub.messages || []).slice(-149), {
+          id: uid(),
+          campaignId: camp ? camp.id : '',
+          pcId: pmvState.pcId,
+          pcName: pc ? pc.name : 'Giocatore',
+          sender: 'player',
+          text,
+          createdAt: Date.now()
+        }];
+        pmvState.hub = hub;
+        await window.SchermoDMCloud.saveHub(hub);
+        renderPmvChatMessages();
+      } catch (err) {
+        showToast('Errore invio messaggio: ' + err.message, 'error');
+      }
     }
 
     async function initMobilePlayerView() {
@@ -4352,33 +5311,159 @@
       pmvState.pcId = params.get('pg') || '';
 
       document.getElementById('pmv-dice-close').onclick = () => document.getElementById('pmv-dice-banner').classList.add('hidden');
+      document.getElementById('pmv-notif-close').onclick = () => document.getElementById('pmv-notif-banner').classList.add('hidden');
       document.querySelectorAll('.pmv-nav-btn').forEach(b => b.onclick = () => switchPmvTab(b.dataset.pmvTab));
-      document.getElementById('pmv-btn-switch-pg').onclick = () => {
+
+      // Attiva notifiche native del telefono
+      document.getElementById('pmv-btn-notif').onclick = async () => {
+        if (!('Notification' in window)) return showToast('Il tuo browser non supporta le notifiche di sistema (useremo banner e suono in app).', 'info');
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          document.getElementById('pmv-btn-notif').classList.add('bg-emerald-600/30', 'border-emerald-400', 'text-emerald-300');
+          showToast('Notifiche attivate! Riceverai un avviso ad ogni messaggio o oggetto dal Master.', 'success');
+        } else {
+          showToast('Permesso notifiche non concesso (vedrai comunque il banner in app).', 'warn');
+        }
+      };
+
+      // Apri/chiudi form creazione nuovo PG lato giocatore
+      document.getElementById('pmv-btn-open-create').onclick = () => {
+        document.getElementById('pmv-create-pc-box').classList.remove('hidden');
+        document.getElementById('pmv-new-name').focus();
+      };
+      document.getElementById('pmv-create-cancel').onclick = () => {
+        document.getElementById('pmv-create-pc-box').classList.add('hidden');
+      };
+      document.getElementById('pmv-create-submit').onclick = async () => {
+        const name = document.getElementById('pmv-new-name').value.trim();
+        if (!name) return showToast('Inserisci il nome del personaggio!', 'warn');
+        const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+        if (!camp) return showToast('Seleziona prima una campagna.', 'warn');
+
+        const dnd = createDefaultDnd5eData();
+        dnd.abilities = {
+          for: parseInt(document.getElementById('pmv-new-for').value, 10) || 10,
+          cos: parseInt(document.getElementById('pmv-new-cos').value, 10) || 10,
+          des: parseInt(document.getElementById('pmv-new-des').value, 10) || 10,
+          int: parseInt(document.getElementById('pmv-new-int').value, 10) || 10,
+          sag: parseInt(document.getElementById('pmv-new-sag').value, 10) || 10,
+          car: parseInt(document.getElementById('pmv-new-car').value, 10) || 10
+        };
+        const hp = parseInt(document.getElementById('pmv-new-hp').value, 10) || 12;
+        dnd.hpCurrent = hp; dnd.hpMax = hp;
+        dnd.ac = parseInt(document.getElementById('pmv-new-ac').value, 10) || 12;
+        dnd.speed = document.getElementById('pmv-new-speed').value.trim() || '9m';
+
+        const newPc = {
+          id: uid(),
+          name,
+          player: document.getElementById('pmv-new-player').value.trim(),
+          role: document.getElementById('pmv-new-role').value.trim() || 'Liv 1',
+          stats: [{ label: 'PF', value: `${hp}/${hp}` }, { label: 'CA', value: String(dnd.ac) }],
+          dnd5e: dnd,
+          linkedNpcIds: [],
+          notes: document.getElementById('pmv-new-notes').value.trim(),
+          secrets: '',
+          inventory: []
+        };
+
+        try {
+          const hub = window.SchermoDMCloud ? await window.SchermoDMCloud.getHub() : pmvState.hub;
+          hub.playerCreatedPcs = hub.playerCreatedPcs || [];
+          hub.playerCreatedPcs.push({ id: newPc.id, campaignId: camp.id, pc: newPc, createdByClientId: DEVICE_CLIENT_ID, createdAt: Date.now() });
+          hub.occupiedPcs = hub.occupiedPcs || {};
+          hub.occupiedPcs[newPc.id] = { clientId: DEVICE_CLIENT_ID, label: newPc.player || newPc.name, updatedAt: Date.now() };
+          pmvState.hub = hub;
+          if (window.SchermoDMCloud) await window.SchermoDMCloud.saveHub(hub);
+
+          document.getElementById('pmv-create-pc-box').classList.add('hidden');
+          document.getElementById('pmv-new-name').value = '';
+          pmvState.pcId = newPc.id;
+          seedPmvSeenState();
+          renderPmvCharacterView();
+          showToast(`"${newPc.name}" creato e inviato al Master!`, 'success');
+        } catch (err) {
+          showToast('Errore creazione PG: ' + err.message, 'error');
+        }
+      };
+
+      document.getElementById('pmv-btn-switch-pg').onclick = async () => {
+        await releasePcLock(pmvState.pcId);
+        pmvState.pcId = '';
         document.getElementById('pmv-content').classList.add('hidden');
         document.getElementById('pmv-bottom-nav').classList.add('hidden');
+        document.getElementById('pmv-btn-switch-pg').classList.add('hidden');
         document.getElementById('pmv-selector').classList.remove('hidden');
+        document.getElementById('pmv-header-title').textContent = 'Seleziona Personaggio';
+        populatePmvSelectors();
       };
-      document.getElementById('pmv-enter-btn').onclick = () => {
-        pmvState.campId = document.getElementById('pmv-camp-select').value;
-        pmvState.pcId = document.getElementById('pmv-pc-select').value;
-        renderPmvCharacterView();
-      };
+
+      document.getElementById('pmv-chat-send').onclick = sendPlayerChatMessage;
+      document.getElementById('pmv-chat-input').onkeydown = (e) => { if (e.key === 'Enter') sendPlayerChatMessage(); };
+
       document.getElementById('pmv-btn-refresh').onclick = async () => {
         const ok = await loadPlayersCloudData();
         if (ok) {
           populatePmvSelectors();
-          if (!document.getElementById('pmv-content').classList.contains('hidden')) renderPmvCharacterView();
-          showToast('Scheda e informazioni aggiornate dal Master!', 'success');
+          if (pmvState.pcId && !document.getElementById('pmv-content').classList.contains('hidden')) renderPmvCharacterView();
+          showToast('Scheda e informazioni aggiornate!', 'success');
         }
       };
 
-      const ok = await loadPlayersCloudData();
-      if (ok) {
-        populatePmvSelectors();
-        if (pmvState.campId && pmvState.pcId) {
-          renderPmvCharacterView();
+      // Attende che il modulo Firebase sia pronto prima di leggere e attivare le notifiche live (solo 2 doc JSON!)
+      const startPlayerSync = async () => {
+        const ok = await loadPlayersCloudData();
+        if (ok) {
+          populatePmvSelectors();
+          if (pmvState.campId && pmvState.pcId) {
+            const camp = getMergedCampaignsForPlayer().find(c => c.id === pmvState.campId);
+            const pc = camp?.pcs?.find(p => p.id === pmvState.pcId);
+            const lock = pmvState.hub?.occupiedPcs?.[pmvState.pcId];
+            if (pc && (!lock || lock.clientId === DEVICE_CLIENT_ID)) {
+              await claimPcLock(pc);
+              seedPmvSeenState();
+              renderPmvCharacterView();
+            }
+          }
         }
-      }
+
+        if (window.SchermoDMCloud) {
+          // Ascolta aggiornamenti di schede e Info Pubbliche (1 lettura solo quando il DM pubblica!)
+          window.SchermoDMCloud.subscribePublicSnapshot((snap) => {
+            pmvState.data = snap.data;
+            pmvState.updatedAt = snap.updatedAt;
+            if (pmvState.pcId && !document.getElementById('pmv-content').classList.contains('hidden')) {
+              renderPmvCharacterView();
+            } else {
+              populatePmvSelectors();
+            }
+          });
+          // Ascolta messaggi, occupazione PG e notifiche live (1 lettura solo per nuovo messaggio/notifica!)
+          window.SchermoDMCloud.subscribeHub((hub) => {
+            pmvState.hub = hub;
+            if (pmvState.pcId && hub.lastNotice && hub.lastNotice.id && hub.lastNotice.id !== pmvState.lastNoticeId) {
+              const target = hub.lastNotice.targetPcId || 'all';
+              if (target === 'all' || target === pmvState.pcId) {
+                pmvState.lastNoticeId = hub.lastNotice.id;
+                showPmvNotifBanner(
+                  hub.lastNotice.title || '🔔 Novità dal Master',
+                  hub.lastNotice.body || '',
+                  hub.lastNotice.kind === 'msg' ? 'chat' : 'info'
+                );
+              }
+            }
+            if (pmvState.pcId && !document.getElementById('pmv-content').classList.contains('hidden')) {
+              renderPmvChatMessages();
+              updatePmvBadges();
+            } else {
+              populatePmvSelectors();
+            }
+          });
+        }
+      };
+
+      if (window.SchermoDMCloud) startPlayerSync();
+      else window.addEventListener('schermodm-cloud-ready', startPlayerSync, { once: true });
     }
 
     // =========================================================================
@@ -4406,10 +5491,13 @@
         renderInfoBoard();
         renderLibrary();
         renderObsidianFolderSelect();
+        updateVaultKeywordsBadge();
         renderObsidianLivePreview();
         document.getElementById('dm-scratchpad').value = appState.toolkit.scratchpad || '';
         renderDiceLog();
         renderInitiative();
+        if (window.SchermoDMCloud) initDmHubRealtime();
+        else window.addEventListener('schermodm-cloud-ready', initDmHubRealtime, { once: true });
       } catch (err) {
         console.error('Errore avvio Schermo DM:', err);
         showToast('Errore di avvio: ' + err.message, 'error');
