@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f1115" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta id="apple-app-title" name="apple-mobile-web-app-title" content="Schermo DM" />
   <title>Schermo DM — Console Privata</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -666,6 +668,7 @@
         <h1 id="pmv-header-title" class="text-base font-bold text-slate-100 truncate">Seleziona Personaggio</h1>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
+        <button id="pmv-btn-install" class="px-2.5 py-2 rounded-xl bg-mystic-600/30 hover:bg-mystic-600/50 border border-mystic-400/50 text-mystic-200 text-xs font-bold touch-btn" title="Installa App sul Telefono">📲</button>
         <button id="pmv-btn-notif" class="px-2.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/40 text-gold-300 text-xs font-bold touch-btn" title="Attiva Notifiche sul Telefono">🔔</button>
         <button id="pmv-btn-refresh" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">↻</button>
         <button id="pmv-btn-switch-pg" class="hidden px-2.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">Esci PG</button>
@@ -702,6 +705,15 @@
           </div>
         </div>
         <p id="pmv-sync-meta" class="text-[11px] text-slate-500 text-center">Connessione in corso...</p>
+      </div>
+
+      <!-- Banner rapido per installare la vista Giocatore sulla Home del telefono -->
+      <div id="pmv-install-tip" class="bg-gradient-to-r from-mystic-600/20 to-obsidian-900 border border-mystic-500/40 rounded-2xl p-4 flex items-center justify-between gap-3">
+        <div class="text-xs">
+          <div class="font-bold text-mystic-200">📲 Installa come App sul Telefono</div>
+          <p class="text-[11px] text-slate-400 mt-0.5">Aggiungila alla schermata Home per aprirla a schermo intero direttamente sul tuo PG.</p>
+        </div>
+        <button id="pmv-btn-install-banner" class="px-3.5 py-2 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white font-bold text-xs shrink-0 touch-btn">Installa</button>
       </div>
 
       <!-- Modulo Creazione Nuovo PG lato Giocatore -->
@@ -773,6 +785,32 @@
       <button data-pmv-tab="info" class="pmv-nav-btn relative py-2 rounded-xl text-[10px] font-medium text-slate-400">Info<span id="pmv-badge-info" class="hidden absolute top-0.5 right-1 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold">0</span></button>
       <button data-pmv-tab="chat" class="pmv-nav-btn relative py-2 rounded-xl text-[10px] font-medium text-slate-400">Master<span id="pmv-badge-chat" class="hidden absolute top-0.5 right-1 px-1 rounded-full bg-red-600 text-white text-[9px] font-bold">0</span></button>
     </nav>
+  </div>
+
+  <!-- Modal Guida Installazione App su Telefono (Android / iPhone) -->
+  <div id="pmv-install-modal" class="fixed inset-0 z-[275] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-mystic-500/50 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-gold-400">📲 Installa Scheda PG</h3>
+        <button id="pmv-install-modal-close" class="w-8 h-8 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 text-xs">✕</button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-emerald-400">🤖 Android (Chrome / Samsung Internet)</div>
+          <p>1. Tocca i <strong>tre puntini (⋮)</strong> in alto a destra nel browser.</p>
+          <p>2. Tocca <strong>"Aggiungi a schermata Home"</strong> oppure <strong>"Installa app"</strong>.</p>
+          <p>3. Conferma su <strong>Installa / Aggiungi</strong>.</p>
+        </div>
+        <div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3 space-y-1">
+          <div class="font-bold text-sky-300">🍎 iPhone / iPad (Safari)</div>
+          <p>1. Tocca il pulsante <strong>Condividi (□↑)</strong> in basso.</p>
+          <p>2. Scorri e seleziona <strong>"Aggiungi alla schermata Home"</strong>.</p>
+          <p>3. Tocca <strong>Aggiungi</strong> in alto a destra.</p>
+        </div>
+        <p class="text-[11px] text-slate-400">L'app si aprirà a schermo intero direttamente sulla tua Scheda PG, senza barra del browser.</p>
+      </div>
+      <button id="pmv-install-modal-ok" class="w-full py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs touch-btn">Ho capito</button>
+    </div>
   </div>
 
   <!-- =========================================================================
@@ -4876,6 +4914,128 @@
     // =========================================================================
     // 10. AVVIO
     // =========================================================================
+    // 9A. PWA DINAMICA (MANIFEST + ICONA SEPARATA PER MASTER E GIOCATORI SENZA UN SECONDO GITHUB)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function createPwaIconDataUrl(size, isPlayer) {
+      try {
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        // Sfondo scuro arrotondato
+        ctx.fillStyle = '#0f1115';
+        ctx.fillRect(0, 0, size, size);
+        // Bordo colorato (Smeraldo/Oro per Giocatori, Viola/Oro per DM)
+        const pad = Math.round(size * 0.08);
+        ctx.strokeStyle = isPlayer ? '#34d399' : '#f0b956';
+        ctx.lineWidth = Math.max(4, Math.round(size * 0.04));
+        ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+        // Esagono stile D20 al centro
+        const cx = size / 2, cy = size * 0.46, r = size * 0.25;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 3) * i - Math.PI / 2;
+          const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isPlayer ? 'rgba(52, 211, 153, 0.2)' : 'rgba(139, 92, 246, 0.25)';
+        ctx.fill();
+        ctx.strokeStyle = '#f0b956';
+        ctx.lineWidth = Math.max(3, Math.round(size * 0.025));
+        ctx.stroke();
+        // Sigla
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `800 ${Math.round(size * 0.19)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isPlayer ? 'PG' : 'DM', cx, cy + 2);
+        ctx.fillStyle = '#f0b956';
+        ctx.font = `700 ${Math.round(size * 0.1)}px Inter, sans-serif`;
+        ctx.fillText(isPlayer ? 'SCHEDA' : 'SCHERMO', cx, size * 0.82);
+        return c.toDataURL('image/png');
+      } catch (_) {
+        return '';
+      }
+    }
+
+    function setupDynamicPwa(isPlayerMode) {
+      try {
+        const appName = isPlayerMode ? 'Schermo DM — Giocatore' : 'Schermo DM — Console Master';
+        const shortName = isPlayerMode ? 'Scheda PG' : 'Schermo DM';
+        document.title = appName;
+        const appleTitle = document.getElementById('apple-app-title');
+        if (appleTitle) appleTitle.setAttribute('content', shortName);
+
+        const icon192 = createPwaIconDataUrl(192, isPlayerMode);
+        const icon512 = createPwaIconDataUrl(512, isPlayerMode);
+
+        // Imposta favicon e icona iOS/Android
+        if (icon192) {
+          ['icon', 'apple-touch-icon'].forEach(rel => {
+            let link = document.querySelector(`link[rel="${rel}"]`);
+            if (!link) {
+              link = document.createElement('link');
+              link.rel = rel;
+              document.head.appendChild(link);
+            }
+            link.href = icon192;
+          });
+        }
+
+        // Genera il Manifest PWA con start_url esatto (mantiene ?giocatore=1&camp=...&pg=...)
+        const startUrlObj = new URL(window.location.href);
+        if (isPlayerMode) startUrlObj.searchParams.set('giocatore', '1');
+        const scopeUrl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+        const manifest = {
+          id: isPlayerMode ? scopeUrl + '?giocatore=1' : scopeUrl,
+          name: appName,
+          short_name: shortName,
+          start_url: startUrlObj.toString(),
+          scope: scopeUrl,
+          display: 'standalone',
+          orientation: isPlayerMode ? 'portrait-primary' : 'any',
+          background_color: '#0b0d11',
+          theme_color: '#0f1115',
+          icons: icon192 ? [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512 || icon192, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ] : []
+        };
+
+        let mLink = document.getElementById('dynamic-pwa-manifest');
+        if (!mLink) {
+          mLink = document.createElement('link');
+          mLink.id = 'dynamic-pwa-manifest';
+          mLink.rel = 'manifest';
+          document.head.appendChild(mLink);
+        }
+        mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      } catch (_) {}
+    }
+
+    async function triggerPmvInstallFlow() {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('App installata sulla schermata Home!', 'success');
+            document.getElementById('pmv-install-tip')?.classList.add('hidden');
+            return;
+          }
+        } catch (_) {}
+      }
+      const m = document.getElementById('pmv-install-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
     // 9B. VISTA TELEFONO GIOCATORI (?giocatore=1) — 1 SOLA LETTURA JSON + CHAT + NOTIFICHE + CREA PG
     // =========================================================================
     let pmvState = {
@@ -5042,6 +5202,7 @@
             const pc = pcs.find(x => x.id === btn.dataset.selectPc);
             if (!pc) return;
             pmvState.pcId = pc.id;
+            try { localStorage.setItem('schermodm_player_last_pg', JSON.stringify({ campId: pmvState.campId, pcId: pc.id })); } catch (_) {}
             await claimPcLock(pc);
             seedPmvSeenState();
             renderPmvCharacterView();
@@ -5303,12 +5464,39 @@
     }
 
     async function initMobilePlayerView() {
+      setupDynamicPwa(true);
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('player-mobile-view').classList.remove('hidden');
+
+      // Nascondi il banner "Installa" se è già aperta come app installata a schermo intero
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone) {
+        document.getElementById('pmv-install-tip')?.classList.add('hidden');
+        document.getElementById('pmv-btn-install')?.classList.add('hidden');
+      }
+
+      document.getElementById('pmv-btn-install').onclick = triggerPmvInstallFlow;
+      document.getElementById('pmv-btn-install-banner').onclick = triggerPmvInstallFlow;
+      const closeInstallModal = () => {
+        const m = document.getElementById('pmv-install-modal');
+        m.classList.add('hidden'); m.classList.remove('flex');
+      };
+      document.getElementById('pmv-install-modal-close').onclick = closeInstallModal;
+      document.getElementById('pmv-install-modal-ok').onclick = closeInstallModal;
 
       const params = new URLSearchParams(window.location.search);
       pmvState.campId = params.get('camp') || '';
       pmvState.pcId = params.get('pg') || '';
+      // Se il giocatore riapre l'app installata dalla Home, ricorda automaticamente il suo ultimo PG
+      if (!pmvState.pcId) {
+        try {
+          const savedPg = JSON.parse(localStorage.getItem('schermodm_player_last_pg') || 'null');
+          if (savedPg && savedPg.pcId) {
+            pmvState.campId = pmvState.campId || savedPg.campId || '';
+            pmvState.pcId = savedPg.pcId;
+          }
+        } catch (_) {}
+      }
 
       document.getElementById('pmv-dice-close').onclick = () => document.getElementById('pmv-dice-banner').classList.add('hidden');
       document.getElementById('pmv-notif-close').onclick = () => document.getElementById('pmv-notif-banner').classList.add('hidden');
@@ -5379,6 +5567,7 @@
           document.getElementById('pmv-create-pc-box').classList.add('hidden');
           document.getElementById('pmv-new-name').value = '';
           pmvState.pcId = newPc.id;
+          try { localStorage.setItem('schermodm_player_last_pg', JSON.stringify({ campId: camp.id, pcId: newPc.id })); } catch (_) {}
           seedPmvSeenState();
           renderPmvCharacterView();
           showToast(`"${newPc.name}" creato e inviato al Master!`, 'success');
@@ -5389,6 +5578,7 @@
 
       document.getElementById('pmv-btn-switch-pg').onclick = async () => {
         await releasePcLock(pmvState.pcId);
+        try { localStorage.removeItem('schermodm_player_last_pg'); } catch (_) {}
         pmvState.pcId = '';
         document.getElementById('pmv-content').classList.add('hidden');
         document.getElementById('pmv-bottom-nav').classList.add('hidden');
@@ -5481,6 +5671,7 @@
           initPlayerScreen();
           return;
         }
+        setupDynamicPwa(false);
         switchTab(localStorage.getItem('grimorio_last_tab') || 'display');
         updateDisplayControlsUI();
         syncLoopUI();
