@@ -6,7 +6,6 @@
   <title>Schermo DM — Console Master &amp; Giocatori</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // Configurazione palette custom "Schermo DM"
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -46,7 +45,6 @@
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .touch-btn { touch-action: manipulation; }
-    /* Scrollbar discreta dark */
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #0b0d12; }
     ::-webkit-scrollbar-thumb { background: #262f45; border-radius: 4px; }
@@ -54,10 +52,1167 @@
   </style>
 </head>
 <body class="bg-obsidian-950 text-slate-100 min-h-screen">
-<!-- ... existing code ... -->
-          <div class="flex flex-wrap gap-2">
-            <label class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-100 text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
-              + Carica Immagini / Video
-              <input id="display-file-input" type="file" accept="image/*,video/*" multiple class="hidden" />
-            </label>
-<!-- ... existing code ... -->
+
+  <!-- ==================== MODALE TOAST ==================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== MODALE PROMPT / CONFERMA ==================== -->
+  <div id="custom-modal" class="hidden fixed inset-0 z-[9990] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-obsidian-600 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <h3 id="cm-title" class="text-lg font-bold text-gold-400">Conferma</h3>
+      <p id="cm-message" class="text-sm text-slate-300"></p>
+      <input id="cm-input" type="text" class="hidden w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-slate-100 text-sm focus:outline-none focus:border-gold-400" />
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cm-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-sm">Annulla</button>
+        <button id="cm-ok" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm">Conferma</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCHERMO GIOCATORI (FINESTRA ?player=1) ==================== -->
+  <div id="player-screen-root" class="hidden fixed inset-0 z-[5000] bg-black flex items-center justify-center overflow-hidden">
+    <div id="player-screen-content" class="w-full h-full flex items-center justify-center">
+      <div class="text-center text-slate-400 p-6">
+        <div class="text-2xl font-bold text-gold-400 mb-2">Schermo DM</div>
+        <p class="text-sm">In attesa del Dungeon Master...</p>
+      </div>
+    </div>
+    <div id="player-screen-status" class="fixed bottom-2 right-3 text-[11px] text-slate-500 bg-black/50 px-2 py-1 rounded-lg pointer-events-none">Connesso</div>
+  </div>
+
+  <!-- ==================== SHELL PRINCIPALE DM ==================== -->
+  <div id="app-shell" class="flex min-h-screen">
+
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden md:flex flex-col w-60 bg-obsidian-900 border-r border-obsidian-700 p-4 gap-2 shrink-0">
+      <div class="mb-4 px-2">
+        <h1 class="text-xl font-bold text-gold-400 tracking-wide">Schermo DM</h1>
+        <p class="text-[11px] text-slate-400">Console Master &amp; Sync Drive</p>
+      </div>
+
+      <button data-tab="display" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 bg-gold-500/15 text-gold-300 border border-gold-500/40 transition touch-btn">
+        <span>🖥️</span> Display (2° Schermo)
+      </button>
+      <button data-tab="audio" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 text-slate-300 hover:bg-obsidian-800 border border-transparent transition touch-btn">
+        <span>🎵</span> Audio Mixer
+      </button>
+      <button data-tab="campaigns" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 text-slate-300 hover:bg-obsidian-800 border border-transparent transition touch-btn">
+        <span>📜</span> Campagne &amp; PG
+      </button>
+      <button data-tab="board" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 text-slate-300 hover:bg-obsidian-800 border border-transparent transition touch-btn">
+        <span>📌</span> Info Giocatori
+      </button>
+      <button data-tab="obsidian" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 text-slate-300 hover:bg-obsidian-800 border border-transparent transition touch-btn">
+        <span>🟣</span> Obsidian &amp; Drive
+      </button>
+
+      <div class="mt-auto pt-4 border-t border-obsidian-700 space-y-2">
+        <button id="btn-open-toolkit" class="w-full px-3 py-2 rounded-xl bg-mystic-600/25 hover:bg-mystic-600/40 border border-mystic-500/40 text-mystic-200 text-xs font-semibold transition touch-btn">
+          🎲 Strumenti DM
+        </button>
+        <button id="btn-sync-drive" class="w-full px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-200 text-xs font-medium transition touch-btn">
+          🔄 Sync Stato Drive
+        </button>
+        <div id="sync-status-badge" class="text-[10px] text-slate-400 text-center">Locale pronto</div>
+      </div>
+    </aside>
+
+    <!-- CONTENUTO PRINCIPALE -->
+    <main class="flex-1 flex flex-col min-w-0">
+
+      <!-- BARRA MOBILE -->
+      <header class="md:hidden flex items-center justify-between gap-2 bg-obsidian-900 border-b border-obsidian-700 px-3 py-2.5 sticky top-0 z-40">
+        <span class="font-bold text-gold-400 text-base">Schermo DM</span>
+        <div class="flex gap-1 overflow-x-auto">
+          <button data-tab="display" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs bg-gold-500/20 text-gold-300">🖥️</button>
+          <button data-tab="audio" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs bg-obsidian-800 text-slate-300">🎵</button>
+          <button data-tab="campaigns" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs bg-obsidian-800 text-slate-300">📜</button>
+          <button data-tab="board" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs bg-obsidian-800 text-slate-300">📌</button>
+          <button data-tab="obsidian" class="nav-btn px-2.5 py-1.5 rounded-lg text-xs bg-obsidian-800 text-slate-300">🟣</button>
+        </div>
+      </header>
+
+      <div class="p-4 md:p-6 space-y-6 flex-1 overflow-y-auto">
+
+        <!-- ==================== TAB 1: DISPLAY (DOPPIO SCHERMO) ==================== -->
+        <section id="tab-display" class="tab-panel space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-gold-400">Console Display</h2>
+              <p class="text-xs text-slate-400">Invia immagini e video al secondo schermo o apri la finestra giocatori.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="px-4 py-2.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-100 text-sm font-medium cursor-pointer flex items-center gap-2 transition touch-btn">
+                + Carica Immagini / Video
+                <input id="display-file-input" type="file" accept="image/*,video/*" multiple class="hidden" />
+              </label>
+              <button id="btn-open-player-window" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm transition touch-btn">
+                Apri Finestra Esterna (2° Schermo)
+              </button>
+              <button id="btn-clear-display" class="px-4 py-2.5 rounded-xl bg-rose-900/50 hover:bg-rose-800/70 border border-rose-700 text-rose-200 text-sm font-medium transition touch-btn">
+                Oscura Schermo
+              </button>
+            </div>
+          </div>
+
+          <!-- Anteprima in onda -->
+          <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Attualmente in Onda</span>
+              <span id="live-media-title" class="text-xs text-gold-300 font-medium">Nessun media</span>
+            </div>
+            <div id="live-preview-box" class="w-full h-56 md:h-72 bg-black rounded-xl border border-obsidian-700 flex items-center justify-center overflow-hidden text-slate-500 text-sm">
+              Seleziona un'immagine o un video qui sotto per mandarlo in onda.
+            </div>
+          </div>
+
+          <!-- Griglia media caricati -->
+          <div id="display-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3"></div>
+        </section>
+
+        <!-- ==================== TAB 2: AUDIO MIXER (3 COLONNE) ==================== -->
+        <section id="tab-audio" class="tab-panel hidden space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-gold-400">Audio Mixer</h2>
+              <p class="text-xs text-slate-400">3 colonne di cataloghi, categorie chiuse di default, loop e coda di riproduzione.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-add-audio-cat" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm touch-btn">
+                + Nuova Categoria
+              </button>
+              <button id="btn-audio-collapse-all" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs touch-btn">
+                Chiudi Tutte
+              </button>
+            </div>
+          </div>
+
+          <!-- Deck principale & Coda -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="lg:col-span-2 bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Canale Principale</span>
+                <span id="audio-now-playing" class="text-xs text-gold-300 font-medium truncate max-w-xs">Nessuna traccia</span>
+              </div>
+              <audio id="main-audio-el" controls class="w-full"></audio>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-audio-loop" class="px-3.5 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-semibold transition touch-btn">
+                  Loop: OFF
+                </button>
+                <button id="btn-audio-next" class="px-3.5 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-medium touch-btn">
+                  ⏭ Prossima in Coda
+                </button>
+              </div>
+            </div>
+
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 flex flex-col max-h-48">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Coda di Riproduzione</span>
+                <button id="btn-clear-queue" class="text-[11px] text-rose-400 hover:underline">Svuota</button>
+              </div>
+              <div id="audio-queue-list" class="space-y-1.5 overflow-y-auto text-xs flex-1"></div>
+            </div>
+          </div>
+
+          <!-- 3 Colonne di Cataloghi -->
+          <div id="audio-columns" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- ==================== TAB 3: CAMPAGNE, PG & PNG ==================== -->
+        <section id="tab-campaigns" class="tab-panel hidden space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-gold-400">Campagne &amp; Personaggi</h2>
+              <p class="text-xs text-slate-400">I PG e PNG partono chiusi per vederli tutti insieme. Supporto completo D&amp;D 5e 2014.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="btn-new-campaign" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm touch-btn">
+                + Nuova Campagna
+              </button>
+              <button id="btn-pg-expand-all" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs touch-btn">
+                ▼ Apri Tutti
+              </button>
+              <button id="btn-pg-collapse-all" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs touch-btn">
+                ▶ Chiudi Tutti
+              </button>
+            </div>
+          </div>
+
+          <div id="campaigns-container" class="space-y-4"></div>
+        </section>
+
+        <!-- ==================== TAB 4: BACHECA INFO GIOCATORI ==================== -->
+        <section id="tab-board" class="tab-panel hidden space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-gold-400">Bacheca Informazioni</h2>
+              <p class="text-xs text-slate-400">Le nuove note nascono in Private (Solo Master). Spostale in Pubbliche per i giocatori.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 items-center">
+              <select id="board-sort" class="px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs">
+                <option value="newest">Più recenti prima</option>
+                <option value="oldest">Più vecchie prima</option>
+                <option value="alpha">Ordine Alfabetico (A-Z)</option>
+              </select>
+              <button id="btn-new-info-card" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm touch-btn">
+                + Nuova Informazione
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-rose-950/20 border border-rose-700/50 rounded-2xl p-4 space-y-3">
+              <h3 class="font-bold text-rose-300 text-sm uppercase tracking-wider">🔒 Private (Solo Master)</h3>
+              <div id="board-private-list" class="space-y-2.5"></div>
+            </div>
+            <div class="bg-emerald-950/20 border border-emerald-700/50 rounded-2xl p-4 space-y-3">
+              <h3 class="font-bold text-emerald-300 text-sm uppercase tracking-wider">📢 Pubbliche (Visibili ai Giocatori)</h3>
+              <div id="board-public-list" class="space-y-2.5"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== TAB 5: OBSIDIAN & GOOGLE DRIVE ==================== -->
+        <section id="tab-obsidian" class="tab-panel hidden space-y-5 fade-in">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-2xl font-bold text-gold-400">Obsidian &amp; Google Drive</h2>
+              <p class="text-xs text-slate-400">Collegato al tuo script Google Apps Script (<code>Codice.gs</code>).</p>
+            </div>
+            <button id="btn-obs-load-folders" class="px-3.5 py-2 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white font-semibold text-sm touch-btn">
+              ↻ Carica Vault Drive
+            </button>
+          </div>
+
+          <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+            <label class="block text-xs text-slate-400 font-semibold">URL Web App Google Apps Script (<code>/exec</code>)</label>
+            <div class="flex gap-2">
+              <input id="obs-script-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="flex-1 px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-sm focus:outline-none focus:border-gold-400" />
+              <button id="btn-obs-save-url" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-sm touch-btn">Salva URL</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Cartelle &amp; Note Vault</h3>
+              <select id="obs-folder-select" class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs">
+                <option value="">— Carica il Vault —</option>
+              </select>
+              <div id="obs-files-list" class="space-y-1 max-h-80 overflow-y-auto text-xs pt-2"></div>
+            </div>
+            <div class="lg:col-span-2 bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap gap-2 items-center justify-between">
+                <input id="obs-note-title" type="text" placeholder="Titolo nota (.md)" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-sm" />
+                <button id="btn-obs-save-note" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs touch-btn">💾 Salva Nota su Drive</button>
+              </div>
+              <textarea id="obs-note-editor" rows="12" placeholder="Scrivi qui la nota Markdown con [[Wikilink]]..." class="w-full px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-sm font-mono focus:outline-none focus:border-mystic-400"></textarea>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ==================== CASSETTO STRUMENTI DM ==================== -->
+  <div id="dm-toolkit-drawer" class="hidden fixed inset-y-0 right-0 w-80 max-w-full bg-obsidian-900 border-l border-obsidian-600 shadow-2xl z-[4500] flex flex-col p-4 space-y-4">
+    <div class="flex items-center justify-between border-b border-obsidian-700 pb-3">
+      <h3 class="font-bold text-mystic-300">🎲 Strumenti DM</h3>
+      <button id="btn-close-toolkit" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+    </div>
+    <div class="space-y-2">
+      <span class="text-xs font-semibold text-slate-400 uppercase">Lanciadadi Rapido</span>
+      <div class="grid grid-cols-4 gap-1.5">
+        <button data-die="4" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold">d4</button>
+        <button data-die="6" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold">d6</button>
+        <button data-die="8" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold">d8</button>
+        <button data-die="10" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold">d10</button>
+        <button data-die="12" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold">d12</button>
+        <button data-die="20" class="die-btn py-2 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-500/50 text-gold-300 text-xs font-bold">d20</button>
+        <button data-die="100" class="die-btn py-2 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-bold col-span-2">d100</button>
+      </div>
+      <div id="die-result" class="text-center text-sm font-bold text-gold-300 bg-obsidian-800 rounded-xl py-2 min-h-[36px]">—</div>
+    </div>
+    <div class="space-y-2 flex-1 flex flex-col">
+      <span class="text-xs font-semibold text-slate-400 uppercase">Appunti Rapidi Sessione</span>
+      <textarea id="quick-dm-notes" class="flex-1 w-full p-2.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs resize-none focus:outline-none focus:border-gold-400" placeholder="Annota qui al volo durante la sessione..."></textarea>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. UTILITA E STATO GLOBALE
+    // =========================================================================
+    const STORAGE_KEY = 'schermo_dm_state_v2';
+    const DISPLAY_SYNC_KEY = 'schermo_dm_display_sync';
+    const DB_NAME = 'SchermoDM_MediaDB';
+    const DB_STORE = 'files';
+
+    const displayChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('schermo_dm_display') : null;
+    let playerWin = null;
+    let db = null;
+    const urlCache = new Map();
+
+    // Stato UI volatile (tutto chiuso di default ad ogni apertura!)
+    const expandedAudioCats = new Set();
+    const expandedPGs = new Set();
+    const expandedPNGs = new Set();
+
+    const defaultState = () => ({
+      obsScriptUrl: localStorage.getItem('obs_script_url') || '',
+      stateUpdatedAt: Date.now(),
+      quickNotes: '',
+      displayItems: [],       // { id, name, mime, kind, createdAt }
+      liveDisplayId: null,
+      audioCategories: [
+        { id: 'cat_amb', name: 'Atmosfere', column: 0, tracks: [] },
+        { id: 'cat_bat', name: 'Combattimento', column: 1, tracks: [] },
+        { id: 'cat_sfx', name: 'Effetti SFX', column: 2, tracks: [] }
+      ],
+      audioQueue: [],         // array of { catId, trackId, name }
+      audioLoop: false,
+      campaigns: [],
+      infoCards: []           // { id, title, body, visibility: 'private'|'public', createdAt }
+    });
+
+    let appState = defaultState();
+
+    function uid(prefix = 'id') {
+      return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+    }
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const color = type === 'err' ? 'bg-rose-900 border-rose-500 text-rose-100'
+                  : type === 'ok'  ? 'bg-emerald-900 border-emerald-500 text-emerald-100'
+                  : 'bg-obsidian-800 border-gold-500/60 text-slate-100';
+      el.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium pointer-events-auto fade-in ${color}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    function openCustomModal({ title, message, showInput = false, defaultValue = '', okText = 'Conferma' }) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('custom-modal');
+        const t = document.getElementById('cm-title');
+        const m = document.getElementById('cm-message');
+        const inp = document.getElementById('cm-input');
+        const btnOk = document.getElementById('cm-ok');
+        const btnCancel = document.getElementById('cm-cancel');
+
+        t.textContent = title || 'Conferma';
+        m.textContent = message || '';
+        btnOk.textContent = okText;
+        inp.classList.toggle('hidden', !showInput);
+        inp.value = defaultValue;
+        modal.classList.remove('hidden');
+        if (showInput) setTimeout(() => inp.focus(), 50);
+
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          btnOk.onclick = null;
+          btnCancel.onclick = null;
+          resolve(val);
+        };
+        btnOk.onclick = () => cleanup(showInput ? inp.value.trim() : true);
+        btnCancel.onclick = () => cleanup(showInput ? null : false);
+      });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...defaultState(), ...parsed };
+        }
+      } catch (e) {
+        console.error('Errore loadState:', e);
+      }
+    }
+
+    function saveState() {
+      appState.stateUpdatedAt = Date.now();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Errore saveState:', e);
+      }
+    }
+
+    // =========================================================================
+    // 2. INDEXEDDB PER MEDIA OFFLINE (IMMAGINI, VIDEO, AUDIO)
+    // =========================================================================
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (db) return resolve(db);
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const d = e.target.result;
+          if (!d.objectStoreNames.contains(DB_STORE)) d.createObjectStore(DB_STORE);
+        };
+        req.onsuccess = () => { db = req.result; resolve(db); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbPut(key, blob) {
+      await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function dbGet(key) {
+      await openDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(DB_STORE, 'readonly');
+        const req = tx.objectStore(DB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function dbDel(key) {
+      await openDB();
+      return new Promise((resolve) => {
+        const tx = db.transaction(DB_STORE, 'readwrite');
+        tx.objectStore(DB_STORE).delete(key);
+        tx.oncomplete = () => resolve();
+      });
+    }
+
+    async function getMediaUrl(id) {
+      if (!id) return null;
+      if (urlCache.has(id)) return urlCache.get(id);
+      const blob = await dbGet(id);
+      if (!blob) return null;
+      const u = URL.createObjectURL(blob);
+      urlCache.set(id, u);
+      return u;
+    }
+
+    // =========================================================================
+    // 3. NAVIGAZIONE TRA SCHEDE
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById('tab-' + tabName);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = btn.className.includes('w-full') || btn.closest('aside')
+          ? `nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 transition touch-btn ${active ? 'bg-gold-500/15 text-gold-300 border border-gold-500/40' : 'text-slate-300 hover:bg-obsidian-800 border border-transparent'}`
+          : `nav-btn px-2.5 py-1.5 rounded-lg text-xs transition ${active ? 'bg-gold-500/20 text-gold-300' : 'bg-obsidian-800 text-slate-300'}`;
+      });
+    }
+
+    // =========================================================================
+    // 4. DISPLAY & SECONDO SCHERMO (?player=1)
+    // =========================================================================
+    function broadcastDisplay(mediaId, name = '', mime = '') {
+      const payload = { type: 'display_update', mediaId, name, mime, ts: Date.now() };
+      localStorage.setItem(DISPLAY_SYNC_KEY, JSON.stringify(payload));
+      if (displayChannel) displayChannel.postMessage(payload);
+      if (playerWin && !playerWin.closed) {
+        try { playerWin.postMessage(payload, '*'); } catch (e) {}
+      }
+    }
+
+    async function renderLivePreview() {
+      const box = document.getElementById('live-preview-box');
+      const lbl = document.getElementById('live-media-title');
+      if (!appState.liveDisplayId) {
+        lbl.textContent = 'Nessun media (Oscurato)';
+        box.innerHTML = '<span class="text-slate-500 text-sm">Schermo oscurato.</span>';
+        return;
+      }
+      const item = appState.displayItems.find(x => x.id === appState.liveDisplayId);
+      if (!item) return;
+      lbl.textContent = item.name;
+      const url = await getMediaUrl(item.id);
+      if (!url) {
+        box.innerHTML = '<span class="text-rose-400 text-xs">File locale non trovato.</span>';
+        return;
+      }
+      if (item.mime.startsWith('video/')) {
+        box.innerHTML = `<video src="${url}" autoplay loop muted playsinline class="max-h-full max-w-full object-contain"></video>`;
+      } else {
+        box.innerHTML = `<img src="${url}" class="max-h-full max-w-full object-contain" />`;
+      }
+    }
+
+    async function renderDisplayGrid() {
+      const grid = document.getElementById('display-grid');
+      if (!appState.displayItems.length) {
+        grid.innerHTML = '<div class="col-span-full text-center text-slate-500 text-sm py-8 border border-dashed border-obsidian-700 rounded-2xl">Nessun file caricato. Usa "+ Carica Immagini / Video" in alto.</div>';
+        return;
+      }
+      let html = '';
+      for (const item of appState.displayItems) {
+        const url = await getMediaUrl(item.id);
+        const active = appState.liveDisplayId === item.id;
+        const thumb = url
+          ? (item.mime.startsWith('video/')
+              ? `<video src="${url}" muted class="w-full h-28 object-cover"></video>`
+              : `<img src="${url}" class="w-full h-28 object-cover" />`)
+          : '<div class="w-full h-28 flex items-center justify-center bg-obsidian-800 text-xs text-slate-500">Offline</div>';
+        html += `
+          <div class="bg-obsidian-900 border ${active ? 'border-gold-400 ring-2 ring-gold-500/30' : 'border-obsidian-700'} rounded-xl overflow-hidden flex flex-col">
+            <button data-send="${item.id}" class="relative text-left hover:opacity-90 transition">
+              ${thumb}
+              ${active ? '<span class="absolute top-1.5 left-1.5 bg-gold-500 text-obsidian-950 text-[10px] font-bold px-2 py-0.5 rounded-full">IN ONDA</span>' : ''}
+            </button>
+            <div class="p-2 flex items-center justify-between gap-1">
+              <span class="text-xs truncate flex-1">${esc(item.name)}</span>
+              <button data-del-media="${item.id}" class="text-rose-400 hover:text-rose-300 text-xs px-1" title="Elimina">✕</button>
+            </div>
+          </div>`;
+      }
+      grid.innerHTML = html;
+
+      grid.querySelectorAll('[data-send]').forEach(btn => {
+        btn.onclick = () => {
+          const item = appState.displayItems.find(x => x.id === btn.dataset.send);
+          if (!item) return;
+          appState.liveDisplayId = item.id;
+          saveState();
+          renderLivePreview();
+          renderDisplayGrid();
+          broadcastDisplay(item.id, item.name, item.mime);
+        };
+      });
+
+      grid.querySelectorAll('[data-del-media]').forEach(btn => {
+        btn.onclick = async () => {
+          const id = btn.dataset.delMedia;
+          appState.displayItems = appState.displayItems.filter(x => x.id !== id);
+          if (appState.liveDisplayId === id) {
+            appState.liveDisplayId = null;
+            broadcastDisplay(null);
+          }
+          await dbDel(id);
+          saveState();
+          renderLivePreview();
+          renderDisplayGrid();
+        };
+      });
+    }
+
+    // Modalità Secondo Schermo (?player=1)
+    async function initPlayerScreen() {
+      document.getElementById('app-shell').classList.add('hidden');
+      const root = document.getElementById('player-screen-root');
+      const content = document.getElementById('player-screen-content');
+      const status = document.getElementById('player-screen-status');
+      root.classList.remove('hidden');
+
+      const applyMedia = async (payload) => {
+        if (!payload || !payload.mediaId) {
+          content.innerHTML = '<div class="text-center text-slate-600 text-sm">In attesa del Dungeon Master...</div>';
+          status.textContent = 'Pronto';
+          return;
+        }
+        status.textContent = payload.name || 'In onda';
+        const url = await getMediaUrl(payload.mediaId);
+        if (!url) {
+          content.innerHTML = '<div class="text-slate-400 text-sm">Media non disponibile in cache locale.</div>';
+          return;
+        }
+        if ((payload.mime || '').startsWith('video/')) {
+          content.innerHTML = `<video src="${url}" autoplay loop playsinline class="w-full h-full object-contain"></video>`;
+        } else {
+          content.innerHTML = `<img src="${url}" class="w-full h-full object-contain" />`;
+        }
+      };
+
+      // Legge subito l'ultimo stato
+      try {
+        const last = JSON.parse(localStorage.getItem(DISPLAY_SYNC_KEY) || 'null');
+        if (last) await applyMedia(last);
+      } catch (e) {}
+
+      if (displayChannel) {
+        displayChannel.onmessage = (e) => { if (e.data?.type === 'display_update') applyMedia(e.data); };
+      }
+      window.addEventListener('message', (e) => { if (e.data?.type === 'display_update') applyMedia(e.data); });
+      window.addEventListener('storage', (e) => {
+        if (e.key === DISPLAY_SYNC_KEY && e.newValue) {
+          try { applyMedia(JSON.parse(e.newValue)); } catch (err) {}
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. AUDIO MIXER A 3 COLONNE
+    // =========================================================================
+    const mainAudio = document.getElementById('main-audio-el');
+
+    function syncLoopUI() {
+      mainAudio.loop = !!appState.audioLoop;
+      const btn = document.getElementById('btn-audio-loop');
+      btn.textContent = appState.audioLoop ? 'Loop: ON' : 'Loop: OFF';
+      btn.className = appState.audioLoop
+        ? 'px-3.5 py-1.5 rounded-xl bg-gold-500 text-obsidian-950 font-bold text-xs transition touch-btn'
+        : 'px-3.5 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs font-semibold transition touch-btn';
+    }
+
+    async function playTrack(track) {
+      const url = await getMediaUrl(track.id);
+      if (!url) return showToast('File audio non trovato in locale.', 'err');
+      mainAudio.src = url;
+      document.getElementById('audio-now-playing').textContent = track.name;
+      mainAudio.play().catch(() => {});
+    }
+
+    function renderAudioQueue() {
+      const box = document.getElementById('audio-queue-list');
+      if (!appState.audioQueue.length) {
+        box.innerHTML = '<div class="text-slate-500 italic">Coda vuota.</div>';
+        return;
+      }
+      box.innerHTML = appState.audioQueue.map((q, i) => `
+        <div class="flex items-center justify-between gap-2 bg-obsidian-800 px-2.5 py-1.5 rounded-lg">
+          <span class="truncate flex-1">${i + 1}. ${esc(q.name)}</span>
+          <button data-rm-q="${i}" class="text-rose-400 hover:text-rose-300">✕</button>
+        </div>
+      `).join('');
+      box.querySelectorAll('[data-rm-q]').forEach(btn => {
+        btn.onclick = () => {
+          appState.audioQueue.splice(Number(btn.dataset.rmQ), 1);
+          saveState();
+          renderAudioQueue();
+        };
+      });
+    }
+
+    function renderAudioColumns() {
+      const wrap = document.getElementById('audio-columns');
+      const cols = [[], [], []];
+      appState.audioCategories.forEach(c => {
+        const idx = Math.max(0, Math.min(2, Number(c.column || 0)));
+        cols[idx].push(c);
+      });
+
+      wrap.innerHTML = cols.map((catList, colIdx) => `
+        <div class="space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Catalogo ${colIdx + 1}</div>
+          ${catList.map((cat, pos) => {
+            const isOpen = expandedAudioCats.has(cat.id);
+            return `
+              <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl overflow-hidden">
+                <div class="flex items-center justify-between gap-1 px-3 py-2.5 bg-obsidian-800/70">
+                  <button data-toggle-cat="${cat.id}" class="flex-1 text-left font-semibold text-sm flex items-center gap-2 truncate">
+                    <span>${isOpen ? '▼' : '▶'}</span>
+                    <span class="truncate">${esc(cat.name)}</span>
+                    <span class="text-[11px] text-slate-400">(${cat.tracks.length})</span>
+                  </button>
+                  <div class="flex items-center gap-0.5 text-xs">
+                    <button data-cat-col="${cat.id}:-1" class="px-1.5 py-0.5 hover:bg-obsidian-700 rounded" title="Colonna sinistra">←</button>
+                    <button data-cat-col="${cat.id}:1" class="px-1.5 py-0.5 hover:bg-obsidian-700 rounded" title="Colonna destra">→</button>
+                    <button data-cat-del="${cat.id}" class="px-1.5 py-0.5 text-rose-400 hover:bg-obsidian-700 rounded" title="Elimina categoria">✕</button>
+                  </div>
+                </div>
+                ${isOpen ? `
+                  <div class="p-3 space-y-2">
+                    <label class="block text-center py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-dashed border-obsidian-600 text-xs cursor-pointer">
+                      + Aggiungi File Audio (multipli)
+                      <input type="file" accept="audio/*" multiple class="hidden" data-upload-cat="${cat.id}" />
+                    </label>
+                    <div class="space-y-1.5">
+                      ${cat.tracks.map((tr, ti) => `
+                        <div class="flex items-center justify-between gap-1.5 bg-obsidian-800/80 px-2.5 py-1.5 rounded-lg text-xs">
+                          <button data-play="${cat.id}:${tr.id}" class="text-gold-400 hover:text-gold-300 font-bold">▶</button>
+                          <span class="flex-1 truncate">${esc(tr.name)}</span>
+                          <button data-q="${cat.id}:${tr.id}" class="text-slate-400 hover:text-gold-300" title="Aggiungi in coda">+Coda</button>
+                          <button data-tr-move="${cat.id}:${ti}:-1" class="text-slate-400 hover:text-white">↑</button>
+                          <button data-tr-move="${cat.id}:${ti}:1" class="text-slate-400 hover:text-white">↓</button>
+                          <button data-tr-del="${cat.id}:${tr.id}" class="text-rose-400 hover:text-rose-300">✕</button>
+                        </div>
+                      `).join('') || '<div class="text-xs text-slate-500 italic">Nessuna traccia</div>'}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('[data-toggle-cat]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.toggleCat;
+          if (expandedAudioCats.has(id)) expandedAudioCats.delete(id); else expandedAudioCats.add(id);
+          renderAudioColumns();
+        };
+      });
+      wrap.querySelectorAll('[data-cat-col]').forEach(b => {
+        b.onclick = () => {
+          const [id, dir] = b.dataset.catCol.split(':');
+          const c = appState.audioCategories.find(x => x.id === id);
+          if (!c) return;
+          c.column = Math.max(0, Math.min(2, Number(c.column || 0) + Number(dir)));
+          saveState(); renderAudioColumns();
+        };
+      });
+      wrap.querySelectorAll('[data-cat-del]').forEach(b => {
+        b.onclick = async () => {
+          const ok = await openCustomModal({ title: 'Elimina Categoria', message: 'Vuoi eliminare questa categoria audio?' });
+          if (!ok) return;
+          appState.audioCategories = appState.audioCategories.filter(x => x.id !== b.dataset.catDel);
+          saveState(); renderAudioColumns();
+        };
+      });
+      wrap.querySelectorAll('[data-upload-cat]').forEach(inp => {
+        inp.onchange = async (e) => {
+          const cat = appState.audioCategories.find(x => x.id === inp.dataset.uploadCat);
+          if (!cat) return;
+          for (const file of e.target.files) {
+            const id = uid('aud');
+            await dbPut(id, file);
+            cat.tracks.push({ id, name: file.name.replace(/\.[^.]+$/, ''), mime: file.type });
+          }
+          saveState(); renderAudioColumns();
+          showToast('Tracce aggiunte!', 'ok');
+        };
+      });
+      wrap.querySelectorAll('[data-play]').forEach(b => {
+        b.onclick = () => {
+          const [cid, tid] = b.dataset.play.split(':');
+          const tr = appState.audioCategories.find(x => x.id === cid)?.tracks.find(t => t.id === tid);
+          if (tr) playTrack(tr);
+        };
+      });
+      wrap.querySelectorAll('[data-q]').forEach(b => {
+        b.onclick = () => {
+          const [cid, tid] = b.dataset.q.split(':');
+          const tr = appState.audioCategories.find(x => x.id === cid)?.tracks.find(t => t.id === tid);
+          if (tr) { appState.audioQueue.push({ catId: cid, trackId: tid, name: tr.name }); saveState(); renderAudioQueue(); }
+        };
+      });
+      wrap.querySelectorAll('[data-tr-move]').forEach(b => {
+        b.onclick = () => {
+          const [cid, idxStr, dirStr] = b.dataset.trMove.split(':');
+          const c = appState.audioCategories.find(x => x.id === cid);
+          const idx = Number(idxStr), target = idx + Number(dirStr);
+          if (!c || target < 0 || target >= c.tracks.length) return;
+          const [moved] = c.tracks.splice(idx, 1);
+          c.tracks.splice(target, 0, moved);
+          saveState(); renderAudioColumns();
+        };
+      });
+      wrap.querySelectorAll('[data-tr-del]').forEach(b => {
+        b.onclick = async () => {
+          const [cid, tid] = b.dataset.trDel.split(':');
+          const c = appState.audioCategories.find(x => x.id === cid);
+          if (!c) return;
+          c.tracks = c.tracks.filter(t => t.id !== tid);
+          await dbDel(tid);
+          saveState(); renderAudioColumns();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 6. CAMPAGNE, PG & PNG (CHIUSE DI DEFAULT, D&D 5E 2014)
+    // =========================================================================
+    function createEmptyPG(name = 'Nuovo PG') {
+      return {
+        id: uid('pg'),
+        name,
+        player: '',
+        cls: '',
+        pf: 10, pft: 0, ca: 10, speed: '9m', prof: 2, pp: 10,
+        stats: { FOR: 10, DES: 10, COS: 10, INT: 10, SAG: 10, CAR: 10 },
+        notes: ''
+      };
+    }
+
+    function renderCampaigns() {
+      const box = document.getElementById('campaigns-container');
+      if (!appState.campaigns.length) {
+        box.innerHTML = '<div class="text-center text-slate-500 text-sm py-10 border border-dashed border-obsidian-700 rounded-2xl">Nessuna campagna creata. Premi "+ Nuova Campagna" per iniziare.</div>';
+        return;
+      }
+      box.innerHTML = appState.campaigns.map(c => `
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-obsidian-700 pb-2.5">
+            <div>
+              <h3 class="font-bold text-lg text-gold-300">${esc(c.name)}</h3>
+              <span class="text-[11px] text-slate-400">Sistema: ${esc(c.system || 'D&D 5e 2014')}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-add-pg="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-700/40 hover:bg-emerald-700/60 border border-emerald-600/50 text-xs text-emerald-200">+ PG</button>
+              <button data-ren-camp="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs">Rinomina</button>
+              <button data-del-camp="${c.id}" class="px-2.5 py-1.5 rounded-lg bg-rose-900/50 hover:bg-rose-800 border border-rose-700 text-xs text-rose-200">Elimina</button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            ${(c.pgs || []).map(pg => {
+              const open = expandedPGs.has(pg.id);
+              return `
+                <div class="bg-obsidian-800/70 border border-obsidian-700 rounded-xl overflow-hidden">
+                  <button data-toggle-pg="${pg.id}" class="w-full flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-left text-sm">
+                    <span class="font-semibold flex items-center gap-2">
+                      <span>${open ? '▼' : '▶'}</span>
+                      <span>${esc(pg.name)}</span>
+                      <span class="text-xs text-slate-400 font-normal">${esc(pg.cls || 'Classe')}</span>
+                    </span>
+                    <span class="flex gap-2 text-[11px]">
+                      <span class="px-2 py-0.5 rounded bg-rose-900/40 text-rose-200">PF ${pg.pf}</span>
+                      <span class="px-2 py-0.5 rounded bg-sky-900/40 text-sky-200">CA ${pg.ca}</span>
+                      <span class="px-2 py-0.5 rounded bg-amber-900/40 text-amber-200">PP ${pg.pp}</span>
+                    </span>
+                  </button>
+                  ${open ? `
+                    <div class="p-3 border-t border-obsidian-700 grid grid-cols-2 sm:grid-cols-6 gap-2 text-xs">
+                      <label class="col-span-2">Nome<input data-pg-f="${c.id}:${pg.id}:name" value="${esc(pg.name)}" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600" /></label>
+                      <label class="col-span-2">Classe/Liv<input data-pg-f="${c.id}:${pg.id}:cls" value="${esc(pg.cls)}" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600" /></label>
+                      <label>PF<input type="number" data-pg-f="${c.id}:${pg.id}:pf" value="${pg.pf}" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600" /></label>
+                      <label>CA<input type="number" data-pg-f="${c.id}:${pg.id}:ca" value="${pg.ca}" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600" /></label>
+                      ${Object.keys(pg.stats || {}).map(k => `
+                        <label>${k}<input type="number" data-pg-s="${c.id}:${pg.id}:${k}" value="${pg.stats[k]}" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600" /></label>
+                      `).join('')}
+                      <label class="col-span-full">Note PG<textarea data-pg-f="${c.id}:${pg.id}:notes" rows="2" class="w-full mt-0.5 px-2 py-1 rounded bg-obsidian-900 border border-obsidian-600">${esc(pg.notes)}</textarea></label>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            }).join('') || '<div class="text-xs text-slate-500 italic px-1">Nessun PG in questa campagna.</div>'}
+          </div>
+        </div>
+      `).join('');
+
+      box.querySelectorAll('[data-add-pg]').forEach(b => {
+        b.onclick = async () => {
+          const name = await openCustomModal({ title: 'Nuovo PG', message: 'Nome del personaggio:', showInput: true });
+          if (!name) return;
+          const c = appState.campaigns.find(x => x.id === b.dataset.addPg);
+          if (!c) return;
+          c.pgs = c.pgs || [];
+          c.pgs.push(createEmptyPG(name));
+          saveState(); renderCampaigns();
+        };
+      });
+      box.querySelectorAll('[data-ren-camp]').forEach(b => {
+        b.onclick = async () => {
+          const c = appState.campaigns.find(x => x.id === b.dataset.renCamp);
+          if (!c) return;
+          const name = await openCustomModal({ title: 'Rinomina Campagna', message: 'Nuovo nome:', showInput: true, defaultValue: c.name });
+          if (!name) return;
+          c.name = name; saveState(); renderCampaigns();
+        };
+      });
+      box.querySelectorAll('[data-del-camp]').forEach(b => {
+        b.onclick = async () => {
+          const c = appState.campaigns.find(x => x.id === b.dataset.delCamp);
+          if (!c) return;
+          const ok1 = await openCustomModal({ title: 'Elimina Campagna (1/2)', message: `Eliminare "${c.name}"?` });
+          if (!ok1) return;
+          const ok2 = await openCustomModal({ title: 'Conferma Definitiva (2/2)', message: `Sei sicuro di voler cancellare per sempre "${c.name}"?`, okText: 'Elimina ora' });
+          if (!ok2) return;
+          appState.campaigns = appState.campaigns.filter(x => x.id !== c.id);
+          saveState(); renderCampaigns();
+        };
+      });
+      box.querySelectorAll('[data-toggle-pg]').forEach(b => {
+        b.onclick = () => {
+          const id = b.dataset.togglePg;
+          if (expandedPGs.has(id)) expandedPGs.delete(id); else expandedPGs.add(id);
+          renderCampaigns();
+        };
+      });
+      box.querySelectorAll('[data-pg-f]').forEach(inp => {
+        inp.onchange = () => {
+          const [cid, pid, field] = inp.dataset.pgF.split(':');
+          const pg = appState.campaigns.find(x => x.id === cid)?.pgs?.find(p => p.id === pid);
+          if (!pg) return;
+          pg[field] = inp.type === 'number' ? Number(inp.value) : inp.value;
+          saveState();
+        };
+      });
+      box.querySelectorAll('[data-pg-s]').forEach(inp => {
+        inp.onchange = () => {
+          const [cid, pid, stat] = inp.dataset.pgS.split(':');
+          const pg = appState.campaigns.find(x => x.id === cid)?.pgs?.find(p => p.id === pid);
+          if (!pg) return;
+          pg.stats[stat] = Number(inp.value);
+          saveState();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 7. BACHECA INFORMAZIONI (PRIVATE / PUBBLICHE)
+    // =========================================================================
+    function renderBoard() {
+      const sort = document.getElementById('board-sort').value;
+      const items = [...appState.infoCards].sort((a, b) => {
+        if (sort === 'alpha') return a.title.localeCompare(b.title);
+        if (sort === 'oldest') return a.createdAt - b.createdAt;
+        return b.createdAt - a.createdAt;
+      });
+      const renderList = (list, targetVis) => list.length ? list.map(c => `
+        <div class="bg-obsidian-900/90 border border-obsidian-700 rounded-xl p-3 space-y-1.5">
+          <div class="flex items-start justify-between gap-2">
+            <h4 class="font-bold text-sm text-slate-100">${esc(c.title)}</h4>
+            <div class="flex gap-1 text-xs">
+              <button data-move-card="${c.id}:${targetVis}" class="px-2 py-0.5 rounded bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600">${targetVis === 'public' ? '→ Pubblica' : '← Privata'}</button>
+              <button data-del-card="${c.id}" class="text-rose-400 px-1">✕</button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-300 whitespace-pre-wrap">${esc(c.body)}</p>
+        </div>
+      `).join('') : '<div class="text-xs text-slate-500 italic">Nessuna informazione.</div>';
+
+      document.getElementById('board-private-list').innerHTML = renderList(items.filter(x => x.visibility !== 'public'), 'public');
+      document.getElementById('board-public-list').innerHTML = renderList(items.filter(x => x.visibility === 'public'), 'private');
+
+      document.querySelectorAll('[data-move-card]').forEach(b => {
+        b.onclick = () => {
+          const [id, vis] = b.dataset.moveCard.split(':');
+          const c = appState.infoCards.find(x => x.id === id);
+          if (c) { c.visibility = vis; saveState(); renderBoard(); }
+        };
+      });
+      document.querySelectorAll('[data-del-card]').forEach(b => {
+        b.onclick = () => {
+          appState.infoCards = appState.infoCards.filter(x => x.id !== b.dataset.delCard);
+          saveState(); renderBoard();
+        };
+      });
+    }
+
+    // =========================================================================
+    // 8. OBSIDIAN & GOOGLE DRIVE (COLLEGATO A Codice.gs)
+    // =========================================================================
+    let currentObsFileId = null;
+
+    async function obsFetchFolders() {
+      const url = appState.obsScriptUrl;
+      if (!url) return showToast('Inserisci e salva prima l\'URL /exec di Google Apps Script.', 'err');
+      try {
+        showToast('Caricamento Vault Obsidian...');
+        const res = await fetch(url + '?action=listFolders');
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Errore script');
+        const sel = document.getElementById('obs-folder-select');
+        sel.innerHTML = data.folders.map(f => `<option value="${esc(f.id)}">${esc(f.path)}</option>`).join('');
+        showToast(`Vault connesso (${data.folders.length} cartelle).`, 'ok');
+        if (data.folders[0]) obsListFiles(data.folders[0].id);
+      } catch (e) {
+        showToast('Errore connessione Drive: ' + e.message, 'err');
+      }
+    }
+
+    async function obsListFiles(folderId) {
+      const url = appState.obsScriptUrl;
+      if (!url) return;
+      try {
+        const res = await fetch(`${url}?action=list&folderId=${encodeURIComponent(folderId)}`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const list = document.getElementById('obs-files-list');
+        list.innerHTML = data.files.filter(f => f.isMarkdown).map(f => `
+          <button data-obs-file="${esc(f.id)}" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 truncate">${esc(f.name)}</button>
+        `).join('') || '<div class="text-slate-500 italic">Nessun file .md in questa cartella.</div>';
+        list.querySelectorAll('[data-obs-file]').forEach(b => {
+          b.onclick = () => obsReadFile(b.dataset.obsFile);
+        });
+      } catch (e) {
+        showToast('Errore elenco note: ' + e.message, 'err');
+      }
+    }
+
+    async function obsReadFile(fileId) {
+      const url = appState.obsScriptUrl;
+      const res = await fetch(`${url}?action=read&fileId=${encodeURIComponent(fileId)}`);
+      const data = await res.json();
+      if (!data.ok) return showToast('Errore lettura nota', 'err');
+      currentObsFileId = data.id;
+      document.getElementById('obs-note-title').value = data.title;
+      document.getElementById('obs-note-editor').value = data.content;
+    }
+
+    // =========================================================================
+    // 9. INIZIALIZZAZIONE
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('player') === '1') {
+        await initPlayerScreen();
+        return;
+      }
+
+      loadState();
+      await openDB();
+
+      // Popola URL script Obsidian e note rapide
+      document.getElementById('obs-script-url').value = appState.obsScriptUrl || '';
+      document.getElementById('quick-dm-notes').value = appState.quickNotes || '';
+
+      // Navigazione
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.onclick = () => switchTab(btn.dataset.tab);
+      });
+
+      // Display upload multiplo
+      document.getElementById('display-file-input').onchange = async (e) => {
+        for (const file of e.target.files) {
+          const id = uid('disp');
+          await dbPut(id, file);
+          appState.displayItems.push({ id, name: file.name, mime: file.type, createdAt: Date.now() });
+        }
+        saveState();
+        renderDisplayGrid();
+        showToast('File caricati nella Console Display!', 'ok');
+      };
+
+      document.getElementById('btn-open-player-window').onclick = () => {
+        playerWin = window.open(window.location.pathname + '?player=1', 'SchermoDMPlayer', 'width=1280,height=720');
+        setTimeout(() => {
+          const item = appState.displayItems.find(x => x.id === appState.liveDisplayId);
+          broadcastDisplay(item?.id || null, item?.name || '', item?.mime || '');
+        }, 600);
+      };
+
+      document.getElementById('btn-clear-display').onclick = () => {
+        appState.liveDisplayId = null;
+        saveState();
+        renderLivePreview();
+        renderDisplayGrid();
+        broadcastDisplay(null);
+      };
+
+      // Audio events
+      document.getElementById('btn-add-audio-cat').onclick = async () => {
+        const name = await openCustomModal({ title: 'Nuova Categoria Audio', message: 'Nome categoria:', showInput: true });
+        if (!name) return;
+        appState.audioCategories.push({ id: uid('cat'), name, column: 0, tracks: [] });
+        saveState(); renderAudioColumns();
+      };
+      document.getElementById('btn-audio-collapse-all').onclick = () => { expandedAudioCats.clear(); renderAudioColumns(); };
+      document.getElementById('btn-audio-loop').onclick = () => { appState.audioLoop = !appState.audioLoop; saveState(); syncLoopUI(); };
+      document.getElementById('btn-clear-queue').onclick = () => { appState.audioQueue = []; saveState(); renderAudioQueue(); };
+      document.getElementById('btn-audio-next').onclick = () => {
+        const next = appState.audioQueue.shift();
+        if (!next) return;
+        const tr = appState.audioCategories.find(c => c.id === next.catId)?.tracks.find(t => t.id === next.trackId);
+        saveState(); renderAudioQueue();
+        if (tr) playTrack(tr);
+      };
+      mainAudio.addEventListener('ended', () => {
+        if (!appState.audioLoop && appState.audioQueue.length) {
+          document.getElementById('btn-audio-next').click();
+        }
+      });
+
+      // Campagne events
+      document.getElementById('btn-new-campaign').onclick = async () => {
+        const name = await openCustomModal({ title: 'Nuova Campagna', message: 'Nome della campagna:', showInput: true });
+        if (!name) return;
+        appState.campaigns.push({ id: uid('camp'), name, system: 'D&D 5e 2014', pgs: [] });
+        saveState(); renderCampaigns();
+      };
+      document.getElementById('btn-pg-expand-all').onclick = () => {
+        appState.campaigns.forEach(c => (c.pgs || []).forEach(p => expandedPGs.add(p.id)));
+        renderCampaigns();
+      };
+      document.getElementById('btn-pg-collapse-all').onclick = () => { expandedPGs.clear(); renderCampaigns(); };
+
+      // Bacheca events
+      document.getElementById('board-sort').onchange = renderBoard;
+      document.getElementById('btn-new-info-card').onclick = async () => {
+        const title = await openCustomModal({ title: 'Nuova Informazione (Privata)', message: 'Titolo:', showInput: true });
+        if (!title) return;
+        const body = await openCustomModal({ title: 'Contenuto', message: 'Testo della nota:', showInput: true }) || '';
+        appState.infoCards.push({ id: uid('card'), title, body, visibility: 'private', createdAt: Date.now() });
+        saveState(); renderBoard();
+      };
+
+      // Obsidian events
+      document.getElementById('btn-obs-save-url').onclick = () => {
+        const val = document.getElementById('obs-script-url').value.trim();
+        appState.obsScriptUrl = val;
+        localStorage.setItem('obs_script_url', val);
+        saveState();
+        showToast('URL Apps Script salvato!', 'ok');
+      };
+      document.getElementById('btn-obs-load-folders').onclick = obsFetchFolders;
+      document.getElementById('obs-folder-select').onchange = (e) => { if (e.target.value) obsListFiles(e.target.value); };
+      document.getElementById('btn-obs-save-note').onclick = async () => {
+        if (!appState.obsScriptUrl) return showToast('Inserisci prima l\'URL Apps Script.', 'err');
+        const folderId = document.getElementById('obs-folder-select').value;
+        const title = document.getElementById('obs-note-title').value.trim() || 'Nuova Nota';
+        const content = document.getElementById('obs-note-editor').value;
+        const res = await fetch(appState.obsScriptUrl, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'saveNote', fileId: currentObsFileId, folderId, title, content })
+        });
+        const data = await res.json();
+        if (data.ok) { currentObsFileId = data.id; showToast('Nota salvata su Google Drive!', 'ok'); if (folderId) obsListFiles(folderId); }
+        else showToast('Errore salvataggio: ' + data.error, 'err');
+      };
+
+      // Sync Stato Drive
+      document.getElementById('btn-sync-drive').onclick = async () => {
+        if (!appState.obsScriptUrl) return showToast('Configura prima l\'URL in Obsidian & Drive.', 'err');
+        try {
+          document.getElementById('sync-status-badge').textContent = 'Sincronizzazione...';
+          const res = await fetch(appState.obsScriptUrl, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'saveMasterState', updatedAt: Date.now(), state: appState })
+          });
+          const data = await res.json();
+          if (data.ok) {
+            document.getElementById('sync-status-badge').textContent = 'Allineato su Drive';
+            showToast('Stato salvato su Google Drive!', 'ok');
+          }
+        } catch (e) {
+          document.getElementById('sync-status-badge').textContent = 'Errore sync';
+          showToast('Errore sync Drive.', 'err');
+        }
+      };
+
+      // Strumenti DM Drawer
+      document.getElementById('btn-open-toolkit').onclick = () => document.getElementById('dm-toolkit-drawer').classList.remove('hidden');
+      document.getElementById('btn-close-toolkit').onclick = () => document.getElementById('dm-toolkit-drawer').classList.add('hidden');
+      document.querySelectorAll('.die-btn').forEach(b => {
+        b.onclick = () => {
+          const sides = Number(b.dataset.die);
+          const r = Math.floor(Math.random() * sides) + 1;
+          document.getElementById('die-result').textContent = `d${sides} → ${r}`;
+        };
+      });
+      document.getElementById('quick-dm-notes').oninput = (e) => {
+        appState.quickNotes = e.target.value;
+        saveState();
+      };
+
+      // Render iniziale
+      syncLoopUI();
+      renderLivePreview();
+      renderDisplayGrid();
+      renderAudioQueue();
+      renderAudioColumns();
+      renderCampaigns();
+      renderBoard();
+    });
+  </script>
+</body>
+</html>
