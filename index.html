@@ -465,6 +465,7 @@
     const dbPut = (s, v) => new Promise((res, rej) => { const tx = db.transaction(s,'readwrite'); tx.objectStore(s).put(v); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
     const dbGetAll = (s) => new Promise((res, rej) => { const tx = db.transaction(s,'readonly'); const r = tx.objectStore(s).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
     const dbGet = (s, id) => new Promise((res, rej) => { const tx = db.transaction(s,'readonly'); const r = tx.objectStore(s).get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const dbDelete = (s, id) => new Promise((res, rej) => { const tx = db.transaction(s,'readwrite'); tx.objectStore(s).delete(id); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
     const blobToBase64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]||''); r.onerror = rej; r.readAsDataURL(b); });
     const base64ToBlob = (b64, mime) => { const raw = atob(b64), a = new Uint8Array(raw.length); for (let i=0;i<raw.length;i++) a[i]=raw.charCodeAt(i); return new Blob([a], { type: mime||'application/octet-stream' }); };
 
@@ -559,6 +560,31 @@
     // Console Display
     const dState = { mediaId: null, mediaName: '', mediaType: '', blackout: false, paused: false, loop: true, muted: true };
     let playerWin = null;
+    let displayChannel = null;
+    try { displayChannel = new BroadcastChannel('schermodm_display_channel'); } catch (_) { displayChannel = null; }
+
+    function broadcastDisplayState(blob = null) {
+      const payload = { action: 'sync_display', state: { ...dState } };
+      try { localStorage.setItem('schermodm_display_sync', JSON.stringify(payload)); } catch (_) {}
+      if (displayChannel) {
+        try { displayChannel.postMessage({ ...payload, blob }); } catch (_) { displayChannel.postMessage(payload); }
+      }
+      if (playerWin && !playerWin.closed) {
+        try { playerWin.postMessage({ ...payload, blob }, '*'); } catch (_) {
+          try { playerWin.postMessage(payload, '*'); } catch (__) {}
+        }
+      }
+    }
+
+    async function syncDisplayToPlayer() {
+      let blob = null;
+      if (dState.mediaId && db) {
+        const rec = await dbGet('displayMedia', dState.mediaId);
+        if (rec) blob = rec.blob;
+      }
+      broadcastDisplayState(blob);
+    }
+
     function updateDisplayUI() {
       const ind = document.getElementById('live-indicator');
       if (ind) ind.className = dState.mediaId && !dState.blackout ? 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-600';
@@ -567,7 +593,49 @@
       document.getElementById('video-loop-badge').textContent = dState.loop ? 'ON' : 'OFF';
       document.getElementById('video-mute-badge').textContent = dState.muted ? 'MUTATO' : 'ATTIVO';
       document.getElementById('video-play-badge').textContent = dState.paused ? 'Pausa' : (dState.mediaId ? 'Play' : '—');
+      // Aggiorna controlli video sull'anteprima master e sull'overlay
+      ['master-preview-box', 'overlay-media-layer'].forEach(id => {
+        const v = document.getElementById(id)?.querySelector('video');
+        if (v) {
+          v.loop = !!dState.loop;
+          v.muted = !!dState.muted;
+          if (dState.paused) v.pause(); else v.play().catch(() => {});
+        }
+      });
     }
+
+    async function renderPlayerLayer(state, directBlob = null) {
+      const layer = document.getElementById('player-media-layer');
+      const black = document.getElementById('player-blackout-overlay');
+      if (!layer) return;
+      if (black) black.style.opacity = state.blackout ? '1' : '0';
+      if (!state.mediaId) {
+        layer.innerHTML = '<p class="text-xs tracking-widest uppercase text-slate-600 select-none">In attesa del Dungeon Master...</p>';
+        layer.dataset.currentMediaId = '';
+        return;
+      }
+      if (layer.dataset.currentMediaId === state.mediaId) {
+        const v = layer.querySelector('video');
+        if (v) {
+          v.loop = !!state.loop;
+          v.muted = !!state.muted;
+          if (state.paused) v.pause(); else v.play().catch(() => {});
+        }
+        return;
+      }
+      let blob = directBlob;
+      if (!blob && db) {
+        const rec = await dbGet('displayMedia', state.mediaId);
+        if (rec) blob = rec.blob;
+      }
+      if (!blob) return;
+      const u = URL.createObjectURL(blob);
+      layer.dataset.currentMediaId = state.mediaId;
+      layer.innerHTML = (state.mediaType || '').startsWith('video')
+        ? `<video src="${u}" autoplay ${state.loop?'loop':''} ${state.muted?'muted':''} playsinline class="w-full h-full object-contain"></video>`
+        : `<img src="${u}" class="w-full h-full object-contain select-none" />`;
+    }
+
     async function renderDisplayGrid() {
       const items = await dbGetAll('displayMedia');
       document.getElementById('display-count').textContent = items.length;
@@ -575,28 +643,56 @@
       if (!items.length) { g.innerHTML = '<p class="col-span-full text-xs text-slate-500">Nessun media in locale. Caricali o premi Scarica Immagini / Video.</p>'; return; }
       g.innerHTML = items.map(it => {
         const u = URL.createObjectURL(it.blob);
-        return `<div data-m="${it.id}" class="bg-obsidian-900 border ${dState.mediaId===it.id?'border-red-500':'border-obsidian-700'} hover:border-gold-400 rounded-xl overflow-hidden cursor-pointer">
+        return `<div data-m="${it.id}" class="relative group bg-obsidian-900 border ${dState.mediaId===it.id?'border-red-500':'border-obsidian-700'} hover:border-gold-400 rounded-xl overflow-hidden cursor-pointer">
           ${(it.type||'').startsWith('video') ? `<video src="${u}" muted class="w-full h-24 object-cover bg-black"></video>` : `<img src="${u}" class="w-full h-24 object-cover bg-black" />`}
-          <div class="p-2 text-xs truncate">${esc(it.name)}</div>
+          <div class="p-2 flex items-center justify-between gap-1">
+            <span class="text-xs truncate flex-1">${esc(it.name)}</span>
+            <button data-del-media="${it.id}" class="px-1.5 py-0.5 rounded bg-obsidian-800 hover:bg-red-600 text-red-300 hover:text-white text-[10px]" title="Rimuovi media">🗑️</button>
+          </div>
         </div>`;
       }).join('');
-      g.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
+      g.querySelectorAll('[data-m]').forEach(el => el.onclick = (ev) => {
+        if (ev.target.closest('[data-del-media]')) return;
         const it = items.find(x => x.id === el.dataset.m); if (!it) return;
-        dState.mediaId = it.id; dState.mediaName = it.name; dState.mediaType = it.type || ''; dState.blackout = false;
+        dState.mediaId = it.id; dState.mediaName = it.name; dState.mediaType = it.type || ''; dState.blackout = false; dState.paused = false;
         const u = URL.createObjectURL(it.blob);
         const html = dState.mediaType.startsWith('video') ? `<video src="${u}" autoplay ${dState.loop?'loop':''} ${dState.muted?'muted':''} class="w-full h-full object-contain"></video>` : `<img src="${u}" class="w-full h-full object-contain" />`;
         document.getElementById('master-preview-box').innerHTML = html;
         document.getElementById('overlay-media-layer').innerHTML = html;
-        updateDisplayUI(); renderDisplayGrid();
+        updateDisplayUI(); renderDisplayGrid(); syncDisplayToPlayer();
+      });
+      g.querySelectorAll('[data-del-media]').forEach(btn => btn.onclick = async (ev) => {
+        ev.stopPropagation();
+        const it = items.find(x => x.id === btn.dataset.delMedia);
+        if (!it) return;
+        await dbDelete('displayMedia', it.id);
+        if (it.driveFileId) {
+          fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteMedia', driveFileId: it.driveFileId }) }).catch(() => {});
+        }
+        if (dState.mediaId === it.id) {
+          dState.mediaId = null; dState.mediaName = ''; dState.mediaType = '';
+          document.getElementById('master-preview-box').innerHTML = '<span class="text-slate-600 text-sm">Seleziona un\'immagine o un video qui sotto</span>';
+          document.getElementById('overlay-media-layer').innerHTML = '';
+          updateDisplayUI(); syncDisplayToPlayer();
+        }
+        renderDisplayGrid();
+        showToast(`"${it.name}" rimosso dall'archivio.`, 'info');
       });
     }
-    document.getElementById('btn-toggle-blackout').onclick = () => { dState.blackout = !dState.blackout; document.getElementById('overlay-blackout').style.opacity = dState.blackout ? '1' : '0'; updateDisplayUI(); };
-    document.getElementById('btn-toggle-loop').onclick = () => { dState.loop = !dState.loop; updateDisplayUI(); };
-    document.getElementById('btn-toggle-mute').onclick = () => { dState.muted = !dState.muted; updateDisplayUI(); };
-    document.getElementById('btn-toggle-play').onclick = () => { dState.paused = !dState.paused; updateDisplayUI(); };
+    document.getElementById('btn-toggle-blackout').onclick = () => { dState.blackout = !dState.blackout; document.getElementById('overlay-blackout').style.opacity = dState.blackout ? '1' : '0'; updateDisplayUI(); syncDisplayToPlayer(); };
+    document.getElementById('btn-toggle-loop').onclick = () => { dState.loop = !dState.loop; updateDisplayUI(); syncDisplayToPlayer(); };
+    document.getElementById('btn-toggle-mute').onclick = () => { dState.muted = !dState.muted; updateDisplayUI(); syncDisplayToPlayer(); };
+    document.getElementById('btn-toggle-play').onclick = () => { dState.paused = !dState.paused; updateDisplayUI(); syncDisplayToPlayer(); };
     document.getElementById('btn-open-fullscreen-overlay').onclick = () => document.getElementById('fullscreen-overlay-screen').classList.remove('hidden');
     document.getElementById('btn-close-fullscreen-overlay').onclick = () => document.getElementById('fullscreen-overlay-screen').classList.add('hidden');
-    document.getElementById('btn-open-player-window').onclick = () => { const u = new URL(location.href); u.search = '?player=1'; playerWin = window.open(u.toString(), 'DM_Player', 'width=1280,height=720'); document.getElementById('sidebar-player-status').textContent = playerWin ? 'Collegato' : 'Bloccato'; };
+    document.getElementById('btn-open-player-window').onclick = () => {
+      const u = new URL(location.href); u.search = '?player=1';
+      playerWin = window.open(u.toString(), 'DM_Player', 'width=1280,height=720');
+      document.getElementById('sidebar-player-status').textContent = playerWin ? 'Collegato' : 'Bloccato';
+      setTimeout(syncDisplayToPlayer, 700);
+    };
+    if (displayChannel) displayChannel.onmessage = (e) => { if (e.data && e.data.action === 'player_ready') syncDisplayToPlayer(); };
+    window.addEventListener('message', (e) => { if (e.data && e.data.action === 'player_ready') syncDisplayToPlayer(); });
 
     async function syncDriveMedia(kind, filterType = 'all') {
       const store = kind === 'audio' ? 'audioFiles' : 'displayMedia';
@@ -722,6 +818,7 @@
                     <button data-play="${t.id}|${esc(t.name)}" class="flex-1 text-left truncate">♪ ${esc(t.name)}</button>
                     <button data-tr-ren="${cat.id}|${i}" class="text-[10px] text-slate-400">✏️</button>
                     <button data-tr-sec="${t.id}|${esc(t.name)}" class="text-[10px] text-gold-400" title="Invia a canale secondario">→</button>
+                    <button data-tr-del="${cat.id}|${i}" class="text-[10px] text-red-400 hover:text-red-300" title="Rimuovi traccia">🗑️</button>
                   </div>`).join('')}
               </div>
             </div>`).join('')}
@@ -746,6 +843,21 @@
         const [id, name] = b.dataset.trSec.split('|');
         const empty = appState.secondaryChannels.find(x => !x.trackId) || appState.secondaryChannels[0];
         empty.trackId = id; empty.trackName = name; scheduleAutoSave(); renderSecondaryChannels(); showToast(`"${name}" inviata a ${empty.name}`, 'info');
+      });
+      c.querySelectorAll('[data-tr-del]').forEach(b => b.onclick = async () => {
+        const [cid, idx] = b.dataset.trDel.split('|');
+        const cat = appState.audioCategories.find(x => x.id === cid);
+        const tr = cat?.tracks[+idx];
+        if (!tr) return;
+        const rec = await dbGet('audioFiles', tr.id);
+        await dbDelete('audioFiles', tr.id);
+        if (rec?.driveFileId) {
+          fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteMedia', driveFileId: rec.driveFileId }) }).catch(() => {});
+        }
+        cat.tracks.splice(+idx, 1);
+        appState.secondaryChannels.forEach(ch => { if (ch.trackId === tr.id) { ch.trackId = ''; ch.trackName = ''; } });
+        scheduleAutoSave(); renderAudioCategories(); renderSecondaryChannels();
+        showToast(`"${tr.name}" rimossa.`, 'info');
       });
 
       // Drag & Drop categorie tra colonne
@@ -1106,6 +1218,26 @@
 
     window.addEventListener('DOMContentLoaded', async () => {
       await openDB();
+      const params = new URLSearchParams(location.search);
+      if (params.get('player') === '1') {
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('player-screen').classList.remove('hidden');
+        if (displayChannel) displayChannel.onmessage = (e) => { if (e.data && e.data.action === 'sync_display') renderPlayerLayer(e.data.state, e.data.blob || null); };
+        window.addEventListener('message', (e) => { if (e.data && e.data.action === 'sync_display') renderPlayerLayer(e.data.state, e.data.blob || null); });
+        window.addEventListener('storage', (e) => {
+          if (e.key === 'schermodm_display_sync' && e.newValue) {
+            try { const p = JSON.parse(e.newValue); if (p.action === 'sync_display') renderPlayerLayer(p.state); } catch (_) {}
+          }
+        });
+        try {
+          const saved = JSON.parse(localStorage.getItem('schermodm_display_sync') || 'null');
+          if (saved && saved.state) renderPlayerLayer(saved.state);
+          else renderPlayerLayer(dState);
+        } catch (_) { renderPlayerLayer(dState); }
+        if (displayChannel) displayChannel.postMessage({ action: 'player_ready' });
+        if (window.opener && !window.opener.closed) { try { window.opener.postMessage({ action: 'player_ready' }, '*'); } catch (_) {} }
+        return;
+      }
       switchTab('display');
       updateDisplayUI();
       renderDisplayGrid();
