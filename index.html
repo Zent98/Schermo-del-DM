@@ -574,14 +574,18 @@
       return c.toDataURL('image/png');
     }
     function setupPlayerPwa() {
-      document.title = 'Schermo DM - Scheda giocatori';
+      document.title = 'Schermo DM - Portale Giocatori';
       const iconUrl = createAppIcon(true);
+      // Favicon scheda browser (stessa icona dell'app scaricata)
+      let favLink = document.querySelector('link[rel="icon"]');
+      if (!favLink) { favLink = document.createElement('link'); favLink.rel = 'icon'; favLink.type = 'image/png'; document.head.appendChild(favLink); }
+      favLink.href = iconUrl;
       let iconLink = document.querySelector('link[rel="apple-touch-icon"]');
       if (!iconLink) { iconLink = document.createElement('link'); iconLink.rel = 'apple-touch-icon'; document.head.appendChild(iconLink); }
       iconLink.href = iconUrl;
       const manifest = {
-        name: 'Schermo DM - Scheda giocatori',
-        short_name: 'Scheda PG',
+        name: 'Schermo DM - Portale Giocatori',
+        short_name: 'Portale PG',
         start_url: location.href,
         display: 'standalone',
         orientation: 'portrait-primary',
@@ -1525,8 +1529,11 @@
 
         function renderPortalSelector() {
           const camps = getMergedCamps();
+          if (!camps.some(c => c.id === selCampId)) {
+            selCampId = camps[0] ? camps[0].id : '';
+          }
           campSel.innerHTML = camps.map(c => `<option value="${esc(c.id)}" ${c.id===selCampId?'selected':''}>${esc(c.name)}</option>`).join('') || '<option value="">Nessuna campagna</option>';
-          const camp = camps.find(c => c.id === campSel.value) || camps[0];
+          const camp = camps.find(c => c.id === selCampId) || camps[0];
           selCampId = camp ? camp.id : '';
           const pcs = camp ? (camp.pcs || []) : [];
           pcListEl.innerHTML = pcs.length
@@ -1576,7 +1583,11 @@
             </div>`;
         }
 
-        campSel.onchange = renderPortalSelector;
+        campSel.onchange = (e) => {
+          selCampId = e.target.value;
+          selPcId = '';
+          renderPortalSelector();
+        };
         document.getElementById('portal-btn-refresh').onclick = loadPortalData;
         btnSwitch.onclick = () => {
           sheetView.classList.add('hidden');
