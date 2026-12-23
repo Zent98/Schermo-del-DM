@@ -1796,7 +1796,10 @@
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Errore salvataggio sync DM');
-        const hhmm = new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        // Usa il timestamp assegnato dal server, monotono tra tutti i dispositivi.
+        appState.stateUpdatedAt = Number(data.updatedAt || ts);
+        localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
+        const hhmm = new Date(appState.stateUpdatedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
         setDmSyncStatus(`Allineato (${hhmm})`, 'text-emerald-400 font-medium');
         if (!silent) showToast('Stato del Master salvato e allineato su Drive!', 'success');
         return true;
@@ -4304,7 +4307,10 @@
         appState.obsidianVault.keywords = Array.isArray(keywordPayload)
           ? keywordPayload.map(k => typeof k === 'string' ? k : (k.title || k.name || '')).filter(Boolean)
           : [];
-        appState.obsidianVault.fileIndex = infoData.fileIndex || foldersData.fileIndex || {};
+        // Codice.gs restituisce notesIndex come array; l'app lo usa tramite Object.values().
+        // Mantieni compatibilità anche con eventuali vecchie risposte fileIndex.
+        appState.obsidianVault.fileIndex = infoData.fileIndex || foldersData.fileIndex ||
+          infoData.notesIndex || foldersData.notesIndex || [];
         if (!appState.obsidianVault.selectedFolderPath) {
           appState.obsidianVault.selectedFolderPath = '/' + (foldersData.rootName || infoData.rootName || 'Obsidian');
         }
