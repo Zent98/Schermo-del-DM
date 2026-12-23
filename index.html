@@ -264,6 +264,7 @@
               <option value="D&D 5e 2014">D&D 5e 2014</option>
               <option value="Personalizzato">Altro Manuale</option>
             </select>
+            <button id="btn-link-campaign-folder" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 font-semibold text-xs touch-btn" title="Collega cartella Obsidian su Drive">📁 Cartella</button>
             <button id="btn-delete-campaign" class="px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-600/80 border border-red-500/40 text-red-300 hover:text-white font-semibold text-xs touch-btn" title="Elimina campagna (doppia conferma)">🗑️ Elimina</button>
             <button id="btn-new-campaign" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs touch-btn">+ Nuova Campagna</button>
           </div>
@@ -955,6 +956,24 @@
         scheduleAutoSave(); renderSecondaryChannels();
       });
       c.querySelectorAll('[data-sec-main]').forEach(el => el.onclick = () => { const ch = appState.secondaryChannels[+el.dataset.secMain]; if (ch.trackId) playMainTrack(ch.trackId, ch.trackName); });
+      c.querySelectorAll('[data-sec-bg]').forEach(el => el.onclick = async () => {
+        const ch = appState.secondaryChannels[+el.dataset.secBg];
+        if (!ch || !ch.trackId) return showToast('Assegna prima una traccia al canale secondario.', 'warn');
+        const rec = await dbGet('audioFiles', ch.trackId);
+        if (!rec) return showToast('Traccia non presente in locale.', 'warn');
+        if (!ch._audioEl) { ch._audioEl = new Audio(); ch._audioEl.loop = true; }
+        if (!ch._audioEl.paused && ch._audioEl.src) {
+          ch._audioEl.pause();
+          el.textContent = 'Sottofondo';
+          showToast(`Sottofondo "${ch.trackName}" in pausa.`, 'info');
+        } else {
+          ch._audioEl.src = URL.createObjectURL(rec.blob);
+          ch._audioEl.volume = Math.max(0, Math.min(1, Number(ch.volume ?? 0.5)));
+          ch._audioEl.play().catch(() => {});
+          el.textContent = 'Stop BG';
+          showToast(`Sottofondo "${ch.trackName}" avviato.`, 'success');
+        }
+      });
     }
 
     document.getElementById('btn-add-audio-cat').onclick = async () => {
@@ -1014,13 +1033,26 @@
     };
     document.getElementById('campaign-select').onchange = e => { appState.activeCampaignId = e.target.value; scheduleAutoSave(); renderCampaigns(); };
     document.getElementById('campaign-system-select').onchange = e => { const c = getActiveCamp(); if (c) { c.system = e.target.value; scheduleAutoSave(); renderCampaigns(); } };
-    document.getElementById('btn-delete-campaign').onclick = async () => {
-      const camp = getActiveCamp(); if (!camp) return;
-      const ok = await showDoubleConfirm(`Elimina "${camp.name}"`, `Conferma 1/2: eliminare "${camp.name}"?`, `Conferma 2/2: eliminazione definitiva di "${camp.name}".`);
-      if (!ok) return;
-      appState.campaigns = appState.campaigns.filter(c => c.id !== camp.id);
-      appState.activeCampaignId = appState.campaigns[0]?.id || '';
-      saveState(); await pushMasterState(); renderCampaigns();
+    document.getElementById('btn-link-campaign-folder').onclick = async () => {
+      const camp = getActiveCamp();
+      if (!camp) return showToast('Seleziona o crea prima una campagna.', 'warn');
+      let folders = [];
+      try {
+        setLoading(true, 'Lettura cartelle Obsidian...', 'Caricamento macrocartelle da Drive...');
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list`);
+        const d = await res.json();
+        folders = d.subfolders || [];
+      } catch (_) {} finally { setLoading(false); }
+      const hint = folders.length
+        ? 'Cartelle trovate: ' + folders.map(f => `${f.name} (${f.id})`).join(', ')
+        : 'Inserisci ID o nome cartella Obsidian su Drive';
+      const chosen = await showPrompt('Collega Macrocartella Obsidian', hint, camp.obsidianFolderId || camp.obsidianFolderName || '');
+      if (!chosen) return;
+      const match = folders.find(f => f.id === chosen || f.name.toLowerCase() === chosen.toLowerCase());
+      camp.obsidianFolderId = match ? match.id : chosen;
+      camp.obsidianFolderName = match ? match.name : chosen;
+      scheduleAutoSave();
+      showToast(`Campagna collegata a "${camp.obsidianFolderName}".`, 'success');
     };
 
     function renderEntityCard(ent, kind) {
@@ -1292,7 +1324,7 @@
                 <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Nome PG</label><input id="portal-edit-name" value="${esc(pc.name)}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-gold-400" /></div>
                 <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Nome Giocatore</label><input id="portal-edit-player" value="${esc(pc.playerName || pc.role || '')}" placeholder="Il tuo nome" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300" /></div>
                 <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Razza</label><input id="portal-edit-race" value="${esc(pc.race || '')}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1" /></div>
-                <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Classe / Livello</label><div class="flex gap-1"><input id="portal-edit-role" value="${esc(pc.charClass || pc.role || '')}" placeholder="Classe" class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1" /><input id="portal-edit-level" type="number" value="${esc(pc.level ?? 1)}" class="w-12 bg-obsidian-950 border border-obsidian-700 rounded-lg px-1 py-1 text-center font-bold text-gold-300" /></div></div>
+                <div class="min-w-0"><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Classe / Livello</label><div class="flex items-center gap-1 bg-obsidian-950 border border-obsidian-700 rounded-lg px-1.5 py-0.5"><input id="portal-edit-role" value="${esc(pc.charClass || pc.role || '')}" placeholder="Classe" class="min-w-0 flex-1 bg-transparent px-1 py-0.5 focus:outline-none" /><input id="portal-edit-level" type="number" value="${esc(pc.level ?? 1)}" class="w-10 shrink-0 bg-obsidian-900 rounded px-1 py-0.5 text-center font-bold text-gold-300 focus:outline-none" /></div></div>
               </div>
               <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
                 <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PF</div><div class="flex items-center justify-center gap-0.5 text-xs font-bold"><input id="portal-edit-hp" type="number" value="${d.hpCurrent}" class="w-8 bg-transparent text-center text-emerald-400 focus:outline-none" /><span class="text-slate-500">/</span><input id="portal-edit-hpmax" type="number" value="${d.hpMax}" class="w-8 bg-transparent text-center focus:outline-none" /></div></div>
@@ -1407,7 +1439,14 @@
           if (addActBtn) addActBtn.onclick = () => { d.actions.push({ name:'', atk:'', dmg:'', notes:'' }); pushPortalLiveUpdate(true); };
           const magicEn = document.getElementById('portal-magic-en');
           if (magicEn) magicEn.onchange = () => {
-            d.magic.enabled = magicEn.checked;
+            d.magic.enabled = !!magicEn.checked;
+            pushPortalLiveUpdate();
+            renderPortalSheet();
+          };
+          // Garantisce il toggle anche su touch/click rapidi se il browser ritarda change
+          if (magicEn) magicEn.onclick = (ev) => {
+            ev.stopPropagation();
+            d.magic.enabled = !!magicEn.checked;
             pushPortalLiveUpdate();
             renderPortalSheet();
           };
@@ -1424,7 +1463,7 @@
             pushPortalLiveUpdate(true);
           };
           sheetView.querySelectorAll('[data-portal-del-inv]').forEach(btn => { btn.onclick = () => { pc.inventory.splice(+btn.dataset.portalDelInv, 1); pushPortalLiveUpdate(true); }; });
-          document.getElementById('portal-chat-send').onclick = async () => {
+          document.getElementById('portal-chat-send').onclick = () => {
             const inp = document.getElementById('portal-chat-input');
             const text = inp.value.trim(); if (!text) return;
             const target = document.getElementById('portal-chat-target').value;
@@ -1433,7 +1472,7 @@
             portalHub.messages.push(msg);
             inp.value = '';
             renderPortalSheet();
-            try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { messages: [msg] } }) }); } catch (_) {}
+            fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { messages: [msg] } }) }).catch(() => {});
           };
         }
 
@@ -1442,17 +1481,17 @@
         btnSwitch.onclick = () => { sheetView.classList.add('hidden'); btnSwitch.classList.add('hidden'); selectorBox.classList.remove('hidden'); renderPortalSelector(); };
         document.getElementById('portal-btn-open-create').onclick = () => createBox.classList.remove('hidden');
         document.getElementById('portal-create-cancel').onclick = () => createBox.classList.add('hidden');
-        document.getElementById('portal-create-submit').onclick = async () => {
+        document.getElementById('portal-create-submit').onclick = () => {
           const name = document.getElementById('portal-new-name').value.trim(); if (!name) return;
           const hp = parseInt(document.getElementById('portal-new-hp').value, 10) || 12;
           const ac = parseInt(document.getElementById('portal-new-ac').value, 10) || 12;
           const speed = document.getElementById('portal-new-speed').value.trim() || '9m';
           const newPc = { id: uid(), name, role: document.getElementById('portal-new-role').value.trim() || 'Liv 1', notes: document.getElementById('portal-new-notes').value.trim(), inventory: [], dnd: { abilities:{for:10,cos:10,des:10,int:10,sag:10,car:10}, hpCurrent:hp, hpMax:hp, hpTemp:0, ac, prof:2, speed, saves:{}, skills:{}, customSkills:[], actions:[], magic:{enabled:false,ability:'int',slots:{},spells:[]} } };
           portalHub.playerCreatedPcs.push({ id: newPc.id, campaignId: selCampId, pc: newPc, updatedAt: Date.now() });
-          try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { playerCreatedPcs: portalHub.playerCreatedPcs } }) }); } catch (_) {}
+          fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { playerCreatedPcs: portalHub.playerCreatedPcs } }) }).catch(() => {});
           selPcId = newPc.id; renderPortalSheet();
         };
-        await loadPortalData();
+        loadPortalData();
         return;
       }
 
@@ -1472,25 +1511,37 @@
       renderSecondaryChannels();
       renderCampaigns();
       renderInfoBoard();
-      await pullMasterState();
-
-      setInterval(async () => {
-        try {
-          const r = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=getPlayerHub&_=${Date.now()}`, { cache: 'no-store' });
-          const d = await r.json();
-          if (d.ok && d.hub) {
-            let changed = false;
-            if (d.hub.pcLocks) { appState.pcLocks = d.hub.pcLocks; changed = true; }
-            if (d.hub.pcUpdate && d.hub.pcUpdate.pc) {
-              const camp = (appState.campaigns || []).find(c => c.id === d.hub.pcUpdate.campaignId);
-              if (camp) {
-                const idx = (camp.pcs || []).findIndex(p => p.id === d.hub.pcUpdate.pc.id);
-                if (idx >= 0) { camp.pcs[idx] = { ...camp.pcs[idx], ...d.hub.pcUpdate.pc }; changed = true; }
+      pullMasterState();
+      const initCamp = getActiveCamp();
+      if (initCamp && initCamp.obsidianFolderId) {
+        obsCurrentFolderId = initCamp.obsidianFolderId;
+        document.getElementById('drive-current-path-label').textContent = initCamp.obsidianFolderName || initCamp.obsidianFolderId;
+      }
+      // Polling leggero per ricevere in tempo reale le modifiche fatte dai PG nel portale
+      setInterval(() => {
+        fetch(`${OBSIDIAN_SCRIPT_URL}?action=getPlayerHub&_=${Date.now()}`, { cache: 'no-store' })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d.ok && d.hub) {
+              let changed = false;
+              if (d.hub.pcLocks) {
+                appState.pcLocks = d.hub.pcLocks;
+                changed = true;
               }
+              if (d.hub.pcUpdate && d.hub.pcUpdate.pc) {
+                const camp = (appState.campaigns || []).find((c) => c.id === d.hub.pcUpdate.campaignId);
+                if (camp) {
+                  const idx = (camp.pcs || []).findIndex((p) => p.id === d.hub.pcUpdate.pc.id);
+                  if (idx >= 0) {
+                    camp.pcs[idx] = { ...camp.pcs[idx], ...d.hub.pcUpdate.pc };
+                    changed = true;
+                  }
+                }
+              }
+              if (changed) { saveState(); renderCampaigns(); }
             }
-            if (changed) { saveState(); renderCampaigns(); }
-          }
-        } catch (_) {}
+          })
+          .catch(() => {});
       }, 4000);
     });
   </script>
