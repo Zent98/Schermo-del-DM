@@ -1230,42 +1230,103 @@
           const pc = (camp?.pcs || []).find(p => p.id === selPcId);
           if (!camp || !pc) return;
           const d = ensureDnd(pc);
+          const percMod = dndMod(d.abilities.sag) + (d.skills.percezione === 2 ? d.prof * 2 : (d.skills.percezione === 1 ? d.prof : 0));
           selectorBox.classList.add('hidden'); createBox.classList.add('hidden'); sheetView.classList.remove('hidden'); btnSwitch.classList.remove('hidden');
           headerTitle.textContent = `${pc.name} — ${camp.name}`;
-          sheetView.innerHTML = `
-            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
-              <div class="flex justify-between items-center gap-2">
-                <div class="flex-1 space-y-1">
-                  <input id="portal-edit-name" value="${esc(pc.name)}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1 text-base font-extrabold text-gold-400" />
-                  <input id="portal-edit-role" value="${esc(pc.role || '')}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1 text-xs text-slate-300" />
-                </div>
-                <div class="text-right text-xs shrink-0">
-                  <div class="font-bold text-emerald-400">PF <input id="portal-edit-hp" type="number" value="${d.hpCurrent}" class="w-12 bg-obsidian-950 border border-obsidian-700 rounded px-1 text-center" />/${d.hpMax}</div>
-                  <div class="text-gold-300 mt-1">CA <input id="portal-edit-ac" type="number" value="${d.ac}" class="w-11 bg-obsidian-950 border border-obsidian-700 rounded px-1 text-center" /></div>
-                </div>
-              </div>
-              <div class="grid grid-cols-6 gap-1 text-center text-xs">
-                ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">${ab.label}</div><input type="number" data-portal-ab="${ab.key}" value="${d.abilities[ab.key]}" class="w-full bg-transparent text-center font-bold" /></div>`).join('')}
-              </div>
-            </div>
-            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2">
-              <h3 class="text-xs font-bold uppercase text-slate-400">📝 Note PG</h3>
-              <textarea id="portal-edit-notes" rows="3" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-2.5 text-xs text-slate-200">${esc(pc.notes || '')}</textarea>
-            </div>`;
+
           let portalSaveTimer = null;
-          const pushPortalLiveUpdate = () => {
+          const pushPortalLiveUpdate = (rerender = false) => {
             headerTitle.textContent = `${pc.name} — ${camp.name}`;
             if (portalSaveTimer) clearTimeout(portalSaveTimer);
             portalSaveTimer = setTimeout(async () => {
-              try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { pcUpdate: { campaignId: camp.id, pc } } }) }); } catch (_) {}
-            }, 600);
+              try {
+                await fetch(OBSIDIAN_SCRIPT_URL, {
+                  method: 'POST',
+                  body: JSON.stringify({ action: 'savePlayerHub', hub: { pcUpdate: { campaignId: camp.id, pc } } })
+                });
+              } catch (_) {}
+            }, 500);
+            if (rerender) renderPortalSheet();
           };
+
+          const pubInfo = (portalData.publicInfo || []).filter(i => !i.campaignId || i.campaignId === camp.id);
+          sheetView.innerHTML = `
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3 text-xs">
+              <div class="grid grid-cols-2 gap-2">
+                <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Nome</label><input id="portal-edit-name" value="${esc(pc.name)}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-gold-400" /></div>
+                <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Ruolo / Classe / Liv</label><input id="portal-edit-role" value="${esc(pc.role || '')}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-200" /></div>
+                <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Razza</label><input id="portal-edit-race" value="${esc(pc.race || '')}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1" /></div>
+                <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Livello</label><input id="portal-edit-level" type="number" min="1" max="30" value="${esc(pc.level ?? 1)}" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-lg px-2 py-1 text-center font-bold text-gold-300" /></div>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PF</div><div class="flex items-center justify-center gap-0.5"><input id="portal-edit-hp" type="number" value="${d.hpCurrent}" class="w-10 bg-transparent text-center font-bold text-emerald-400" /><span>/</span><input id="portal-edit-hpmax" type="number" value="${d.hpMax}" class="w-10 bg-transparent text-center font-bold" /></div></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PFT</div><input id="portal-edit-hptemp" type="number" value="${d.hpTemp}" class="w-full bg-transparent text-center font-bold text-sky-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">CA</div><input id="portal-edit-ac" type="number" value="${d.ac}" class="w-full bg-transparent text-center font-bold text-gold-400" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Comp.</div><input id="portal-edit-prof" type="number" value="${d.prof}" class="w-full bg-transparent text-center font-bold text-mystic-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Mov.</div><input id="portal-edit-speed" value="${esc(d.speed)}" class="w-full bg-transparent text-center font-bold" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PP</div><div class="font-bold text-gold-400">${10 + percMod}</div></div>
+              </div>
+              <div class="grid grid-cols-6 gap-1 text-center">
+                ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">${ab.label}</div><input type="number" data-portal-ab="${ab.key}" value="${d.abilities[ab.key]}" class="w-full bg-transparent text-center font-bold" /><div class="text-[10px] text-gold-400">${fmtMod(dndMod(d.abilities[ab.key]))}</div></div>`).join('')}
+              </div>
+            </div>
+
+            <details open class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3 text-xs">
+              <summary class="font-bold uppercase text-emerald-400">Tiri Salvezza ▾</summary>
+              <div class="grid grid-cols-3 gap-1.5 pt-2">
+                ${DND_ABILITIES.map(ab => `<label class="flex items-center justify-between px-2 py-1 bg-obsidian-950 rounded-lg"><span class="flex items-center gap-1"><input type="checkbox" data-portal-save="${ab.key}" ${d.saves[ab.key]?'checked':''} />${ab.label}</span><span class="text-gold-300">${fmtMod(dndMod(d.abilities[ab.key])+(d.saves[ab.key]?d.prof:0))}</span></label>`).join('')}
+              </div>
+            </details>
+
+            <details class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3 text-xs">
+              <summary class="font-bold uppercase text-mystic-300">Abilità (C = Comp, 2× = Doppia) ▾</summary>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2">
+                ${DND_SKILLS.map(sk => { const lv = Number(d.skills[sk.key]||0); const tot = dndMod(d.abilities[sk.ab]) + lv * d.prof; return `<div class="flex items-center justify-between px-2 py-1 bg-obsidian-950 rounded-lg"><span class="truncate">${sk.label}</span><span class="flex items-center gap-1"><button data-portal-sk="${sk.key}|1" class="px-1.5 rounded ${lv===1?'bg-gold-500 text-obsidian-950 font-bold':'bg-obsidian-800'}">C</button><button data-portal-sk="${sk.key}|2" class="px-1.5 rounded ${lv===2?'bg-mystic-500 text-white font-bold':'bg-obsidian-800'}">2×</button><span class="w-6 text-right font-mono text-gold-300">${fmtMod(tot)}</span></span></div>`; }).join('')}
+              </div>
+            </details>
+
+            <details open class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3 text-xs space-y-2">
+              <summary class="font-bold uppercase text-emerald-400">🎒 Inventario (${(pc.inventory || []).length}) ▾</summary>
+              <div class="space-y-1 pt-1">
+                ${(pc.inventory || []).map((it, idx) => `<div class="flex items-center justify-between bg-obsidian-950 rounded-lg px-3 py-1.5"><span>${it.magical?'✨ ':''}${esc(it.name)} x${it.qty||1}</span><button data-portal-del-inv="${idx}" class="text-red-400 font-bold">✕</button></div>`).join('') || '<p class="text-slate-500">Inventario vuoto.</p>'}
+              </div>
+              <div class="flex gap-1.5 pt-1">
+                <input id="portal-inv-name" placeholder="Nuovo oggetto..." class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded-lg px-2.5 py-1.5" />
+                <button id="portal-inv-add" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold">+ Aggiungi</button>
+              </div>
+            </details>
+
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-slate-400">📝 Note PG</h3>
+              <textarea id="portal-edit-notes" rows="3" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-2.5 text-xs text-slate-200">${esc(pc.notes || '')}</textarea>
+            </div>
+            <div class="bg-obsidian-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-emerald-400">📢 Info dal Master</h3>
+              ${pubInfo.map(i => `<div class="bg-obsidian-950 rounded-lg p-2.5 text-xs"><div class="font-bold text-slate-100">${esc(i.title)}</div><div class="text-slate-400 mt-0.5">${esc(i.content || '')}</div></div>`).join('') || '<p class="text-xs text-slate-500">Nessuna informazione pubblica.</p>'}
+            </div>`;
+
           document.getElementById('portal-edit-name').oninput = e => { pc.name = e.target.value; pushPortalLiveUpdate(); };
           document.getElementById('portal-edit-role').oninput = e => { pc.role = e.target.value; pushPortalLiveUpdate(); };
+          document.getElementById('portal-edit-race').oninput = e => { pc.race = e.target.value; pushPortalLiveUpdate(); };
+          document.getElementById('portal-edit-level').oninput = e => { pc.level = parseInt(e.target.value, 10) || 1; pushPortalLiveUpdate(); };
           document.getElementById('portal-edit-hp').oninput = e => { d.hpCurrent = parseInt(e.target.value, 10) || 0; pushPortalLiveUpdate(); };
+          document.getElementById('portal-edit-hpmax').oninput = e => { d.hpMax = parseInt(e.target.value, 10) || 1; pushPortalLiveUpdate(); };
+          document.getElementById('portal-edit-hptemp').oninput = e => { d.hpTemp = parseInt(e.target.value, 10) || 0; pushPortalLiveUpdate(); };
           document.getElementById('portal-edit-ac').oninput = e => { d.ac = parseInt(e.target.value, 10) || 10; pushPortalLiveUpdate(); };
+          document.getElementById('portal-edit-prof').oninput = e => { d.prof = parseInt(e.target.value, 10) || 2; pushPortalLiveUpdate(true); };
+          document.getElementById('portal-edit-speed').oninput = e => { d.speed = e.target.value; pushPortalLiveUpdate(); };
           document.getElementById('portal-edit-notes').oninput = e => { pc.notes = e.target.value; pushPortalLiveUpdate(); };
           sheetView.querySelectorAll('[data-portal-ab]').forEach(inp => { inp.oninput = () => { d.abilities[inp.dataset.portalAb] = parseInt(inp.value, 10) || 10; pushPortalLiveUpdate(); }; });
+          sheetView.querySelectorAll('[data-portal-save]').forEach(inp => { inp.onchange = () => { d.saves[inp.dataset.portalSave] = inp.checked; pushPortalLiveUpdate(true); }; });
+          sheetView.querySelectorAll('[data-portal-sk]').forEach(btn => { btn.onclick = () => { const [sk, lv] = btn.dataset.portalSk.split('|'); d.skills[sk] = Number(d.skills[sk]) === Number(lv) ? 0 : Number(lv); pushPortalLiveUpdate(true); }; });
+          document.getElementById('portal-inv-add').onclick = () => {
+            const inp = document.getElementById('portal-inv-name');
+            const name = inp.value.trim(); if (!name) return;
+            pc.inventory.push({ name, qty: 1, magical: false });
+            inp.value = '';
+            pushPortalLiveUpdate(true);
+          };
+          sheetView.querySelectorAll('[data-portal-del-inv]').forEach(btn => { btn.onclick = () => { pc.inventory.splice(+btn.dataset.portalDelInv, 1); pushPortalLiveUpdate(true); }; });
         }
 
         campSel.onchange = e => { selCampId = e.target.value; selPcId = ''; sheetView.classList.add('hidden'); btnSwitch.classList.add('hidden'); selectorBox.classList.remove('hidden'); renderPortalSelector(); };
