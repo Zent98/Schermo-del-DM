@@ -85,6 +85,7 @@
     </div>
   </div>
 
+  <!-- CONSOLE MASTER -->
   <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
     <!-- Header Mobile -->
     <header class="lg:hidden bg-obsidian-900 border-b border-obsidian-700 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
@@ -335,6 +336,63 @@
     </nav>
   </div>
 
+  <!-- PORTALE GIOCATORI (?giocatore=1) -->
+  <div id="player-portal-screen" class="hidden min-h-screen bg-obsidian-950 text-slate-100 flex flex-col">
+    <header class="bg-obsidian-900 border-b border-obsidian-700 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+      <div class="min-w-0">
+        <p class="text-[10px] uppercase tracking-wider text-gold-400 font-bold">Schermo DM • Portale Giocatori</p>
+        <h1 id="portal-header-title" class="text-base font-bold text-slate-100 truncate">Seleziona Campagna & PG</h1>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="portal-btn-refresh" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">↻</button>
+        <button id="portal-btn-switch" class="hidden px-3 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-slate-200 text-xs touch-btn">Cambia PG</button>
+      </div>
+    </header>
+
+    <div class="flex-1 p-4 max-w-lg mx-auto w-full space-y-4">
+      <!-- Selezione Campagna & PG -->
+      <div id="portal-selector" class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="text-lg font-bold text-gold-400">Benvenuto Avventuriero!</h2>
+          <p id="portal-status-text" class="text-xs text-slate-400 mt-1">Connessione a Google Drive...</p>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Campagna</label>
+            <select id="portal-camp-select" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100"></select>
+          </div>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-xs text-slate-400">Personaggi disponibili</span>
+            <button id="portal-btn-open-create" class="px-3 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold touch-btn">+ Crea Nuovo PG</button>
+          </div>
+          <div id="portal-pc-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Form Creazione Nuovo PG -->
+      <div id="portal-create-box" class="hidden bg-obsidian-900 border border-gold-500/40 rounded-2xl p-5 space-y-3 fade-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-gold-400">✨ Crea Nuovo Personaggio</h3>
+          <button id="portal-create-cancel" class="text-xs text-slate-400 hover:text-white">Annulla</button>
+        </div>
+        <div class="space-y-2.5 text-xs">
+          <input id="portal-new-name" type="text" placeholder="Nome del Personaggio" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm" />
+          <input id="portal-new-role" type="text" placeholder="Classe / Razza / Livello" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-xs" />
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5"><span class="block text-[10px] text-slate-400">PF Max</span><input id="portal-new-hp" type="number" value="12" class="w-full bg-transparent text-center font-bold text-emerald-400" /></label>
+            <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5"><span class="block text-[10px] text-slate-400">CA</span><input id="portal-new-ac" type="number" value="12" class="w-full bg-transparent text-center font-bold text-gold-400" /></label>
+            <label class="bg-obsidian-950 border border-obsidian-800 rounded-lg p-1.5"><span class="block text-[10px] text-slate-400">Mov.</span><input id="portal-new-speed" type="text" value="9m" class="w-full bg-transparent text-center font-bold" /></label>
+          </div>
+          <textarea id="portal-new-notes" rows="2" placeholder="Note / Background breve..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl p-2.5 text-xs"></textarea>
+          <button id="portal-create-submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm touch-btn">Crea & Entra</button>
+        </div>
+      </div>
+
+      <!-- Vista Scheda PG -->
+      <div id="portal-sheet-view" class="hidden space-y-4"></div>
+    </div>
+  </div>
+
   <!-- Overlay schermo intero & 2° schermo -->
   <div id="fullscreen-overlay-screen" class="hidden fixed inset-0 bg-black z-[180] flex items-center justify-center">
     <div id="overlay-media-layer" class="w-full h-full flex items-center justify-center"></div>
@@ -405,7 +463,6 @@
 
     // Loading & Toast
     let activeLoadingTasks = 0;
-    // Mantiene in memoria quali schede e sotto-sezioni sono aperte così i re-render non le richiudono mai
     const openUiState = new Set();
     function toggleUiKey(key, isOpen) {
       if (isOpen) openUiState.add(key);
@@ -593,7 +650,6 @@
       document.getElementById('video-loop-badge').textContent = dState.loop ? 'ON' : 'OFF';
       document.getElementById('video-mute-badge').textContent = dState.muted ? 'MUTATO' : 'ATTIVO';
       document.getElementById('video-play-badge').textContent = dState.paused ? 'Pausa' : (dState.mediaId ? 'Play' : '—');
-      // Aggiorna controlli video sull'anteprima master e sull'overlay
       ['master-preview-box', 'overlay-media-layer'].forEach(id => {
         const v = document.getElementById(id)?.querySelector('video');
         if (v) {
@@ -917,7 +973,6 @@
     document.getElementById('campaign-select').onchange = e => { appState.activeCampaignId = e.target.value; scheduleAutoSave(); renderCampaigns(); };
     document.getElementById('campaign-system-select').onchange = e => { const c = getActiveCamp(); if (c) { c.system = e.target.value; scheduleAutoSave(); renderCampaigns(); } };
 
-    // Renderer unificato per scheda PG e PNG con stato aperto/chiuso persistente
     function renderEntityCard(ent, kind) {
       const d = ensureDnd(ent);
       const percMod = dndMod(d.abilities.sag) + (d.skills.percezione === 2 ? d.prof * 2 : (d.skills.percezione === 1 ? d.prof : 0));
@@ -945,7 +1000,6 @@
               <input data-ent-role="${kind}|${ent.id}" value="${esc(ent.role||'')}" placeholder="Classe / Ruolo / Liv" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" />
             </div>
 
-            <!-- SEZIONE 1: SOLO CARATTERISTICHE -->
             <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
               <div class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Caratteristiche</div>
               <div class="grid grid-cols-6 gap-1 text-center">
@@ -953,7 +1007,6 @@
               </div>
             </div>
 
-            <!-- SEZIONE 2: SOLO ALTRE INFORMAZIONI IMPORTANTI -->
             <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
               <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Informazioni Essenziali</div>
               <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
@@ -1046,18 +1099,11 @@
           <div class="space-y-2">${filteredNpcs.map(n => renderEntityCard(n, 'npc')).join('') || '<p class="text-xs text-slate-500">Nessun PNG trovato.</p>'}</div>
         </div>`;
 
-      // Ricerca PNG live
       const npcInp = document.getElementById('npc-search-input');
       if (npcInp) npcInp.oninput = e => { npcSearchQuery = e.target.value; renderCampaigns(); const ni = document.getElementById('npc-search-input'); if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } };
-
-      // Ricerca incantesimi live
       box.querySelectorAll('[data-spell-search]').forEach(inp => inp.oninput = e => { spellSearchQuery = e.target.value; renderCampaigns(); });
       box.querySelectorAll('[data-spell-lv]').forEach(sel => sel.onchange = e => { spellSearchLevel = e.target.value; renderCampaigns(); });
-
-      // Traccia stato aperto/chiuso di tutte le <details>
-      box.querySelectorAll('details[data-ui-key]').forEach(det => {
-        det.ontoggle = () => toggleUiKey(det.dataset.uiKey, det.open);
-      });
+      box.querySelectorAll('details[data-ui-key]').forEach(det => { det.ontoggle = () => toggleUiKey(det.dataset.uiKey, det.open); });
 
       const findEnt = (kind, id) => (kind === 'npc' ? camp.npcs : camp.pcs).find(x => x.id === id);
 
@@ -1143,7 +1189,7 @@
       col.ondrop = e => { e.preventDefault(); col.classList.remove('drop-col-active'); const raw = e.dataTransfer.getData('text/plain'); if (raw.startsWith('info:')) { const x = appState.infoBoard.find(i => i.id === raw.slice(5)); if (x) { x.visibility = col.dataset.dropCol; scheduleAutoSave(); renderInfoBoard(); } } };
     });
 
-    // Obsidian e Drive (Navigazione + Drag & Drop + tasto ↑ su ogni voce)
+    // Obsidian e Drive
     let obsCurrentFolderId = '', obsHist = [], obsFwd = [], editorFileId = '', lastObsFiles = { subfolders: [], files: [] };
     async function moveObsItem(kind, id, targetFolderId) {
       if (!targetFolderId) return showToast('Nessuna cartella superiore.', 'warn');
@@ -1219,6 +1265,155 @@
     window.addEventListener('DOMContentLoaded', async () => {
       await openDB();
       const params = new URLSearchParams(location.search);
+
+      // Modalità PORTALE GIOCATORI (?giocatore=1)
+      if (params.get('giocatore') === '1') {
+        document.getElementById('app-shell').classList.add('hidden');
+        document.getElementById('player-portal-screen').classList.remove('hidden');
+
+        let portalData = { campaigns: [], publicInfo: [] };
+        let portalHub = { playerCreatedPcs: [], messages: [] };
+        let selCampId = params.get('camp') || '';
+        let selPcId = params.get('pg') || '';
+
+        const statusEl = document.getElementById('portal-status-text');
+        const campSel = document.getElementById('portal-camp-select');
+        const pcListEl = document.getElementById('portal-pc-list');
+        const selectorBox = document.getElementById('portal-selector');
+        const createBox = document.getElementById('portal-create-box');
+        const sheetView = document.getElementById('portal-sheet-view');
+        const btnSwitch = document.getElementById('portal-btn-switch');
+        const headerTitle = document.getElementById('portal-header-title');
+
+        const getMergedCamps = () => {
+          const camps = JSON.parse(JSON.stringify(portalData.campaigns || []));
+          (portalHub.playerCreatedPcs || []).forEach(entry => {
+            const c = camps.find(x => x.id === entry.campaignId);
+            if (c && entry.pc && !(c.pcs || []).some(p => p.id === entry.pc.id)) {
+              c.pcs = c.pcs || [];
+              c.pcs.push(entry.pc);
+            }
+          });
+          return camps;
+        };
+
+        async function loadPortalData() {
+          statusEl.textContent = 'Caricamento da Google Drive...';
+          try {
+            const [sRes, hRes] = await Promise.all([
+              fetch(`${OBSIDIAN_SCRIPT_URL}?action=getPlayerSnapshot&_=${Date.now()}`, { cache: 'no-store' }),
+              fetch(`${OBSIDIAN_SCRIPT_URL}?action=getPlayerHub&_=${Date.now()}`, { cache: 'no-store' })
+            ]);
+            const sData = await sRes.json();
+            const hData = await hRes.json();
+            if (sData.ok && sData.payload) portalData = sData.payload;
+            if (hData.ok && hData.hub) portalHub = hData.hub;
+            statusEl.textContent = (portalData.campaigns || []).length
+              ? `Sincronizzato (${portalData.campaigns.length} campagne)`
+              : 'Nessuna campagna pubblicata dal Master.';
+          } catch (e) {
+            statusEl.textContent = 'Errore connessione a Google Drive.';
+          }
+          renderPortalSelector();
+        }
+
+        function renderPortalSelector() {
+          const camps = getMergedCamps();
+          campSel.innerHTML = camps.map(c => `<option value="${esc(c.id)}" ${c.id===selCampId?'selected':''}>${esc(c.name)}</option>`).join('') || '<option value="">Nessuna campagna</option>';
+          const camp = camps.find(c => c.id === campSel.value) || camps[0];
+          selCampId = camp ? camp.id : '';
+          const pcs = camp ? (camp.pcs || []) : [];
+          pcListEl.innerHTML = pcs.length
+            ? pcs.map(p => `<button data-portal-pc="${esc(p.id)}" class="w-full text-left bg-obsidian-950 hover:border-gold-400 border border-obsidian-700 rounded-xl p-3 flex items-center justify-between touch-btn">
+                <div><div class="font-bold text-sm text-slate-100">${esc(p.name)}</div><div class="text-[11px] text-slate-400">${esc(p.role || 'Avventuriero')}</div></div>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">Entra</span>
+              </button>`).join('')
+            : '<p class="text-xs text-slate-500 text-center py-4 border border-dashed border-obsidian-700 rounded-xl">Nessun PG presente. Premi "+ Crea Nuovo PG" qui sopra!</p>';
+          pcListEl.querySelectorAll('[data-portal-pc]').forEach(btn => {
+            btn.onclick = () => { selPcId = btn.dataset.portalPc; renderPortalSheet(); };
+          });
+        }
+
+        function renderPortalSheet() {
+          const camp = getMergedCamps().find(c => c.id === selCampId);
+          const pc = (camp?.pcs || []).find(p => p.id === selPcId);
+          if (!camp || !pc) return;
+          const d = ensureDnd(pc);
+          selectorBox.classList.add('hidden');
+          createBox.classList.add('hidden');
+          sheetView.classList.remove('hidden');
+          btnSwitch.classList.remove('hidden');
+          headerTitle.textContent = `${pc.name} — ${camp.name}`;
+
+          const pubInfo = (portalData.publicInfo || []).filter(i => !i.campaignId || i.campaignId === camp.id);
+          sheetView.innerHTML = `
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
+              <div class="flex justify-between items-center">
+                <div><h2 class="text-lg font-extrabold text-gold-400">${esc(pc.name)}</h2><p class="text-xs text-slate-400">${esc(pc.role || '')}</p></div>
+                <div class="text-right text-xs"><div class="font-bold text-emerald-400">PF ${d.hpCurrent}/${d.hpMax}</div><div class="text-gold-300">CA ${d.ac} · Mov ${esc(d.speed)}</div></div>
+              </div>
+              <div class="grid grid-cols-6 gap-1 text-center text-xs">
+                ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">${ab.label}</div><div class="font-bold">${d.abilities[ab.key]}</div><div class="text-[10px] text-gold-400">${fmtMod(dndMod(d.abilities[ab.key]))}</div></div>`).join('')}
+              </div>
+            </div>
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-emerald-400">🎒 Inventario</h3>
+              ${(pc.inventory || []).map(it => `<div class="text-xs bg-obsidian-950 rounded-lg px-3 py-1.5">${it.magical?'✨ ':''}${esc(it.name)} x${it.qty||1}</div>`).join('') || '<p class="text-xs text-slate-500">Inventario vuoto.</p>'}
+            </div>
+            <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-slate-400">📝 Note PG</h3>
+              <p class="text-xs text-slate-300 whitespace-pre-line">${esc(pc.notes || 'Nessuna nota.')}</p>
+            </div>
+            <div class="bg-obsidian-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-emerald-400">📢 Info dal Master</h3>
+              ${pubInfo.map(i => `<div class="bg-obsidian-950 rounded-lg p-2.5 text-xs"><div class="font-bold text-slate-100">${esc(i.title)}</div><div class="text-slate-400 mt-0.5">${esc(i.content || '')}</div></div>`).join('') || '<p class="text-xs text-slate-500">Nessuna informazione pubblica.</p>'}
+            </div>`;
+        }
+
+        campSel.onchange = renderPortalSelector;
+        document.getElementById('portal-btn-refresh').onclick = loadPortalData;
+        btnSwitch.onclick = () => {
+          sheetView.classList.add('hidden');
+          btnSwitch.classList.add('hidden');
+          selectorBox.classList.remove('hidden');
+          headerTitle.textContent = 'Seleziona Campagna & PG';
+          renderPortalSelector();
+        };
+        document.getElementById('portal-btn-open-create').onclick = () => {
+          if (!selCampId) return showToast('Seleziona prima una campagna.', 'warn');
+          createBox.classList.remove('hidden');
+          document.getElementById('portal-new-name').focus();
+        };
+        document.getElementById('portal-create-cancel').onclick = () => createBox.classList.add('hidden');
+        document.getElementById('portal-create-submit').onclick = async () => {
+          const name = document.getElementById('portal-new-name').value.trim();
+          if (!name) return showToast('Inserisci il nome del personaggio.', 'warn');
+          const hp = parseInt(document.getElementById('portal-new-hp').value, 10) || 12;
+          const ac = parseInt(document.getElementById('portal-new-ac').value, 10) || 12;
+          const speed = document.getElementById('portal-new-speed').value.trim() || '9m';
+          const newPc = {
+            id: uid(), name,
+            role: document.getElementById('portal-new-role').value.trim() || 'Liv 1',
+            notes: document.getElementById('portal-new-notes').value.trim(),
+            inventory: [],
+            dnd: { abilities: { for:10,cos:10,des:10,int:10,sag:10,car:10 }, hpCurrent: hp, hpMax: hp, hpTemp: 0, ac, prof: 2, speed, saves:{}, skills:{}, customSkills:[], actions:[], magic:{ enabled:false, ability:'int', slots:{}, spells:[] } }
+          };
+          portalHub.playerCreatedPcs = portalHub.playerCreatedPcs || [];
+          portalHub.playerCreatedPcs.push({ id: newPc.id, campaignId: selCampId, pc: newPc, updatedAt: Date.now() });
+          try {
+            await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { playerCreatedPcs: portalHub.playerCreatedPcs } }) });
+          } catch (_) {}
+          selPcId = newPc.id;
+          document.getElementById('portal-new-name').value = '';
+          renderPortalSheet();
+          showToast(`"${name}" creato!`, 'success');
+        };
+
+        await loadPortalData();
+        return;
+      }
+
+      // Modalità SECONDO SCHERMO (?player=1)
       if (params.get('player') === '1') {
         document.getElementById('app-shell').classList.add('hidden');
         document.getElementById('player-screen').classList.remove('hidden');
@@ -1238,6 +1433,7 @@
         if (window.opener && !window.opener.closed) { try { window.opener.postMessage({ action: 'player_ready' }, '*'); } catch (_) {} }
         return;
       }
+
       switchTab('display');
       updateDisplayUI();
       renderDisplayGrid();
