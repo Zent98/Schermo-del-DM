@@ -586,21 +586,26 @@
       const manifest = {
         name: 'Schermo DM - Portale Giocatori',
         short_name: 'Portale PG',
-        start_url: location.href,
+        start_url: location.origin + location.pathname + '?giocatore=1',
+        scope: location.origin + location.pathname,
         display: 'standalone',
         orientation: 'portrait-primary',
         background_color: '#0b0d11',
         theme_color: '#0f1115',
-        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
+        icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any' }]
       };
       let mLink = document.getElementById('dynamic-pwa-manifest');
       if (!mLink) { mLink = document.createElement('link'); mLink.id = 'dynamic-pwa-manifest'; mLink.rel = 'manifest'; document.head.appendChild(mLink); }
       mLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-      const metaCap = document.createElement('meta'); metaCap.name = 'mobile-web-app-capable'; metaCap.content = 'yes'; document.head.appendChild(metaCap);
-      const appleCap = document.createElement('meta'); appleCap.name = 'apple-mobile-web-app-capable'; appleCap.content = 'yes'; document.head.appendChild(appleCap);
+      if (!document.querySelector('meta[name="mobile-web-app-capable"]')) {
+        const metaCap = document.createElement('meta'); metaCap.name = 'mobile-web-app-capable'; metaCap.content = 'yes'; document.head.appendChild(metaCap);
+      }
+      if (!document.querySelector('meta[name="apple-mobile-web-app-capable"]')) {
+        const appleCap = document.createElement('meta'); appleCap.name = 'apple-mobile-web-app-capable'; appleCap.content = 'yes'; document.head.appendChild(appleCap);
+      }
     }
 
-    // IndexedDB
+    // IndexedDB e helper media (ripristinati per evitare ReferenceError: openDB is not defined)
     let db = null;
     const openDB = () => new Promise((res, rej) => {
       const r = indexedDB.open('GrimorioDM_DB', 1);
@@ -645,6 +650,7 @@
         if (st) { st.textContent = 'Offline'; st.className = 'text-amber-400 font-medium'; }
       }
     }
+
     function scheduleAutoSave() {
       saveState();
       const st = document.getElementById('sidebar-dm-sync-status');
@@ -1529,10 +1535,14 @@
 
         function renderPortalSelector() {
           const camps = getMergedCamps();
-          if (!camps.some(c => c.id === selCampId)) {
+          const prevCampId = campSel.value || selCampId;
+          if (!camps.some(c => c.id === prevCampId)) {
             selCampId = camps[0] ? camps[0].id : '';
+          } else {
+            selCampId = prevCampId;
           }
           campSel.innerHTML = camps.map(c => `<option value="${esc(c.id)}" ${c.id===selCampId?'selected':''}>${esc(c.name)}</option>`).join('') || '<option value="">Nessuna campagna</option>';
+          campSel.value = selCampId;
           const camp = camps.find(c => c.id === selCampId) || camps[0];
           selCampId = camp ? camp.id : '';
           const pcs = camp ? (camp.pcs || []) : [];
@@ -1586,10 +1596,7 @@
         campSel.onchange = (e) => {
           selCampId = e.target.value;
           selPcId = '';
-          renderPortalSelector();
-        };
-        document.getElementById('portal-btn-refresh').onclick = loadPortalData;
-        btnSwitch.onclick = () => {
+          createBox.classList.add('hidden');
           sheetView.classList.add('hidden');
           btnSwitch.classList.add('hidden');
           selectorBox.classList.remove('hidden');
