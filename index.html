@@ -1021,6 +1021,51 @@
       c.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { const [id, name] = b.dataset.play.split('|'); playMainTrack(id, name); });
       c.querySelectorAll('[data-tr-sec]').forEach(b => b.onclick = () => { const [id, name] = b.dataset.trSec.split('|'); const empty = appState.secondaryChannels.find(x => !x.trackId) || appState.secondaryChannels[0]; empty.trackId = id; empty.trackName = name; scheduleAutoSave(); renderSecondaryChannels(); });
       c.querySelectorAll('[data-tr-del]').forEach(b => b.onclick = async () => { const [cid, idx] = b.dataset.trDel.split('|'); const cat = appState.audioCategories.find(x => x.id === cid); const tr = cat?.tracks[+idx]; if (!tr) return; await dbDelete('audioFiles', tr.id); cat.tracks.splice(+idx, 1); scheduleAutoSave(); renderAudioCategories(); });
+
+      // Ripristino Drag & Drop categorie tra colonne e tracce tra categorie
+      c.querySelectorAll('[data-drag-cat]').forEach(card => {
+        card.ondragstart = e => { if (e.target.closest('[data-drag-track]')) return; e.dataTransfer.setData('text/plain', 'cat:' + card.dataset.dragCat); };
+        card.ondragover = e => { e.preventDefault(); card.classList.add('ring-2', 'ring-gold-400'); };
+        card.ondragleave = () => card.classList.remove('ring-2', 'ring-gold-400');
+        card.ondrop = e => {
+          e.preventDefault(); e.stopPropagation(); card.classList.remove('ring-2', 'ring-gold-400');
+          const raw = e.dataTransfer.getData('text/plain');
+          const targetCat = appState.audioCategories.find(x => x.id === card.dataset.dragCat);
+          if (!targetCat) return;
+          if (raw.startsWith('track:')) {
+            const [, srcId, srcIdx] = raw.split(':');
+            const srcCat = appState.audioCategories.find(x => x.id === srcId);
+            if (!srcCat) return;
+            const [tr] = srcCat.tracks.splice(+srcIdx, 1);
+            if (tr) { targetCat.tracks.push(tr); targetCat.open = true; scheduleAutoSave(); renderAudioCategories(); }
+          } else if (raw.startsWith('cat:')) {
+            const srcCatId = raw.slice(4);
+            if (srcCatId === targetCat.id) return;
+            const srcIdx = appState.audioCategories.findIndex(x => x.id === srcCatId);
+            if (srcIdx < 0) return;
+            const [moved] = appState.audioCategories.splice(srcIdx, 1);
+            moved.column = targetCat.column || 0;
+            const tgtIdx = appState.audioCategories.findIndex(x => x.id === targetCat.id);
+            appState.audioCategories.splice(tgtIdx, 0, moved);
+            scheduleAutoSave(); renderAudioCategories();
+          }
+        };
+      });
+      c.querySelectorAll('[data-drag-track]').forEach(row => {
+        row.ondragstart = e => { e.stopPropagation(); const [cid, idx] = row.dataset.dragTrack.split('|'); e.dataTransfer.setData('text/plain', `track:${cid}:${idx}`); };
+      });
+      c.querySelectorAll('[data-audio-col]').forEach(colEl => {
+        colEl.ondragover = e => { e.preventDefault(); colEl.classList.add('drop-col-active'); };
+        colEl.ondragleave = () => colEl.classList.remove('drop-col-active');
+        colEl.ondrop = e => {
+          e.preventDefault(); colEl.classList.remove('drop-col-active');
+          const raw = e.dataTransfer.getData('text/plain');
+          if (raw.startsWith('cat:')) {
+            const cat = appState.audioCategories.find(x => x.id === raw.slice(4));
+            if (cat) { cat.column = +colEl.dataset.audioCol; scheduleAutoSave(); renderAudioCategories(); }
+          }
+        };
+      });
     }
 
     // Campagne, PG & PNG
@@ -1139,7 +1184,15 @@
       document.getElementById('list-info-private').innerHTML = priv.map(card).join('') || '<p class="text-xs text-slate-500">Nessuna nota privata.</p>';
       document.getElementById('list-info-public').innerHTML = pub.map(card).join('') || '<p class="text-xs text-slate-500">Nessuna nota pubblica.</p>';
       document.querySelectorAll('[data-info-mv]').forEach(b => b.onclick = () => { const x = appState.infoBoard.find(i => i.id === b.dataset.infoMv); if (x) { x.visibility = x.visibility==='public'?'private':'public'; scheduleAutoSave(); renderInfoBoard(); } });
+      document.querySelectorAll('[data-info-id]').forEach(el => el.ondragstart = e => e.dataTransfer.setData('text/plain', 'info:'+el.dataset.infoId));
     }
+    ['col-info-private','col-info-public'].forEach(id => {
+      const col = document.getElementById(id);
+      if (!col) return;
+      col.ondragover = e => { e.preventDefault(); col.classList.add('drop-col-active'); };
+      col.ondragleave = () => col.classList.remove('drop-col-active');
+      col.ondrop = e => { e.preventDefault(); col.classList.remove('drop-col-active'); const raw = e.dataTransfer.getData('text/plain'); if (raw.startsWith('info:')) { const x = appState.infoBoard.find(i => i.id === raw.slice(5)); if (x) { x.visibility = col.dataset.dropCol; scheduleAutoSave(); renderInfoBoard(); } } };
+    });
 
     // Obsidian base
     let obsCurrentFolderId = '', editorFileId = '', lastObsFiles = { subfolders: [], files: [] };
@@ -1363,8 +1416,8 @@
 
             <details open class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3 text-xs space-y-2">
               <summary class="font-bold uppercase text-mystic-300">✨ Magia ▾</summary>
-              <label class="flex items-center gap-2 pt-1"><input type="checkbox" id="portal-magic-en" ${d.magic.enabled?'checked':''} /> Abilita Sezione Magia</label>
-              ${d.magic.enabled ? `
+              <label class="flex items-center gap-2 pt-1 cursor-pointer select-none"><input type="checkbox" id="portal-magic-en" ${d.magic.enabled?'checked':''} /> Abilita Sezione Magia</label>
+              <div id="portal-magic-body" class="${d.magic.enabled ? 'space-y-2' : 'hidden'}">
                 <div class="grid grid-cols-3 gap-1.5 text-center">
                   <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Caratt.</div><select id="portal-magic-ab" class="bg-transparent font-bold text-mystic-300">${DND_ABILITIES.map(ab=>`<option value="${ab.key}" ${d.magic.ability===ab.key?'selected':''}>${ab.label}</option>`).join('')}</select></div>
                   <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Colpire</div><div data-portal-sp-atk class="font-bold text-gold-400">${fmtMod(spAbModInit + (Number(d.prof)||0))}</div></div>
@@ -1377,7 +1430,7 @@
                   <select id="portal-spell-pick" class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded px-2 py-1 text-[11px]">${SPELL_CATALOG.map(sp=>`<option value="${esc(sp.name)}|${sp.lv}">L${sp.lv} ${esc(sp.name)}</option>`).join('')}</select>
                   <button type="button" id="portal-spell-add" class="px-2.5 py-1 rounded bg-mystic-600 text-white font-bold">+ Aggiungi</button>
                 </div>
-              ` : ''}
+              </div>
             </details>
 
             <details open class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-3 text-xs space-y-2">
@@ -1438,18 +1491,14 @@
           const addActBtn = document.getElementById('portal-add-act');
           if (addActBtn) addActBtn.onclick = () => { d.actions.push({ name:'', atk:'', dmg:'', notes:'' }); pushPortalLiveUpdate(true); };
           const magicEn = document.getElementById('portal-magic-en');
-          if (magicEn) magicEn.onchange = () => {
-            d.magic.enabled = !!magicEn.checked;
-            pushPortalLiveUpdate();
-            renderPortalSheet();
-          };
-          // Garantisce il toggle anche su touch/click rapidi se il browser ritarda change
-          if (magicEn) magicEn.onclick = (ev) => {
-            ev.stopPropagation();
-            d.magic.enabled = !!magicEn.checked;
-            pushPortalLiveUpdate();
-            renderPortalSheet();
-          };
+          const magicBody = document.getElementById('portal-magic-body');
+          if (magicEn && magicBody) {
+            magicEn.addEventListener('change', () => {
+              d.magic.enabled = !!magicEn.checked;
+              magicBody.classList.toggle('hidden', !d.magic.enabled);
+              pushPortalLiveUpdate();
+            });
+          }
           const magicAb = document.getElementById('portal-magic-ab');
           if (magicAb) magicAb.onchange = () => { d.magic.ability = magicAb.value; pushPortalLiveUpdate(true); };
           const spellAdd = document.getElementById('portal-spell-add');
