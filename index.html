@@ -78,6 +78,11 @@
     .obs-wikilink-missing { background: rgba(240, 185, 86, 0.12); border-color: rgba(240, 185, 86, 0.4); color: #f0b956; }
     .drop-col-active { box-shadow: inset 0 0 0 2px #f0b956; }
     .obs-expanded { position: fixed !important; inset: 0.75rem !important; z-index: 210 !important; max-width: none !important; height: calc(100vh - 1.5rem) !important; display: flex !important; flex-direction: column !important; }
+  
+    .obs-folder-item { color: #facc15 !important; }
+    .obs-note-item { color: #60a5fa !important; }
+    .obs-row-action { opacity: .65; }
+    .obs-row-action:hover { opacity: 1; }
   </style>
 </head>
 <body class="bg-obsidian-950 text-slate-100 font-sans antialiased overflow-x-hidden select-none sm:select-auto">
@@ -485,12 +490,11 @@
             <!-- Barra superiore stile Obsidian -->
             <div class="p-3 bg-obsidian-950 border-b border-obsidian-700 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-1 rounded-lg bg-mystic-600/30 border border-mystic-500/50 text-mystic-300 text-xs font-bold">🟣 Obsidian Vault</span>
-                <button id="btn-load-vault-folders" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold touch-btn">↻ Sincronizza Vault</button>
-                <button id="btn-obs-quick-open" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-mystic-500/40 text-mystic-200 text-xs font-semibold touch-btn" title="Cerca e apri nota al volo (Ctrl+K)">⌘ Rapido (Ctrl+K)</button>
-                <button id="btn-new-obsidian-note" class="px-3 py-1.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold touch-btn">+ Nuova Nota</button>
-                <button id="btn-create-drive-folder" class="px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs text-slate-200 touch-btn">+ Cartella</button>
-                <button id="btn-link-folder-to-campaign" class="px-3 py-1.5 rounded-lg bg-mystic-600/25 hover:bg-mystic-600/40 border border-mystic-500/40 text-xs text-mystic-200 touch-btn">🔗 Collega a Campagna</button>
+                <span class="px-2.5 py-1 rounded-lg bg-mystic-600/30 border border-mystic-500/50 text-mystic-300 text-xs font-bold">📂 Esplora Campagna</span>
+                <button id="btn-load-vault-folders" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold touch-btn">🔄 Sincronizza Obsidian</button>
+                <button id="btn-sync-obsidian-media" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold touch-btn">☁️ Sincronizza Media</button>
+                <button id="btn-create-drive-folder" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold touch-btn">📁 + Nuova Cartella</button>
+                <button id="btn-new-obsidian-note" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold touch-btn">📄 + Nuova Nota</button>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] text-slate-400 hidden sm:inline">Link indicizzati: <strong id="vault-keywords-count" class="text-gold-400">0</strong></span>
@@ -508,13 +512,13 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 min-h-[560px] flex-1 overflow-hidden">
               <!-- Esplora Vault (sinistra) -->
               <div class="lg:col-span-4 xl:col-span-3 bg-obsidian-950/70 border-b lg:border-b-0 lg:border-r border-obsidian-800 p-3 flex flex-col gap-2.5 max-h-[680px] overflow-y-auto">
-                <select id="obsidian-folder-select" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-2.5 py-2 text-xs text-slate-100">
-                  <option value="">/ (Cartella Principale Obsidian)</option>
-                </select>
-                <div class="flex gap-1.5">
-                  <input id="obs-file-search" type="text" placeholder="🔍 Cerca nota nel Vault..." class="flex-1 bg-obsidian-900 border border-obsidian-700 rounded-xl px-2.5 py-1.5 text-xs text-slate-100" />
-                  <button id="btn-sync-drive" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-xs text-slate-300" title="Ricarica cartella">↻</button>
+                <div class="flex items-center gap-1.5">
+                  <button id="obs-nav-back" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs text-slate-200" title="Indietro">←</button>
+                  <button id="obs-nav-forward" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs text-slate-200" title="Avanti">→</button>
+                  <button id="obs-nav-up" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs text-slate-200" title="Cartella superiore">↑</button>
                 </div>
+                <div id="obs-breadcrumb" class="flex flex-wrap items-center gap-1 text-[11px] text-slate-400 px-1"></div>
+                <input id="obs-file-search" type="text" placeholder="🔍 Cerca note e sottocartelle..." class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-2.5 py-2 text-xs text-slate-100" />
                 <div class="flex items-center justify-between text-[11px] text-slate-500 px-1">
                   <span id="drive-current-path-label" class="truncate font-mono">/Obsidian</span>
                   <span id="drive-files-count" class="shrink-0">Non caricato</span>
@@ -541,8 +545,8 @@
                       <button data-obs-mode="edit" class="obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300">Modifica</button>
                       <button data-obs-mode="graph" class="obs-mode-btn px-2.5 py-1 rounded-lg text-slate-300">🕸️ Grafo</button>
                     </div>
-                    <button id="btn-obs-send-to-board" class="px-2.5 py-1.5 rounded-xl bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 text-xs font-semibold" title="Crea riquadrino Privato in Bacheca">🔒 → Info</button>
-                    <button id="btn-confirm-link-obsidian" class="px-3.5 py-1.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-xs font-bold touch-btn">Salva & Collega [[...]]</button>
+                    <span id="obs-save-status" class="text-[10px] text-slate-500">Nessuna modifica</span>
+                    <button id="btn-save-obsidian-note" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold touch-btn">Salva</button>
                   </div>
                 </div>
 
@@ -626,21 +630,7 @@
       <section id="tab-obsidian" class="tab-panel hidden fade-in space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div><h2 class="text-2xl font-bold text-slate-100">Obsidian e Drive</h2><p class="text-sm text-slate-400 mt-0.5">Vault, note di campagna, editor Markdown e media sincronizzati.</p></div>
-          <button id="btn-sync-all-obsidian" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold touch-btn">↻ Sincronizza tutto da Obsidian</button>
-        </div>
-        <div id="obsidian-campaign-tools-host" class="bg-obsidian-900 border border-emerald-500/30 rounded-2xl p-4 space-y-3">
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="text-xs text-emerald-300 font-semibold mr-auto">Collegamento Obsidian della campagna attiva</div>
-            <button id="btn-camp-choose-folder" class="px-3 py-2 rounded-xl bg-obsidian-800 border border-obsidian-600 text-xs text-slate-200">📁 Scegli Sottocartella</button>
-            <button id="btn-camp-sync-obsidian" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">↻ Sincronizza Note Campagna</button>
-            <button id="btn-camp-export-summary" class="px-3 py-2 rounded-xl bg-mystic-600 text-white text-xs font-semibold">↗ Esporta Indice</button>
-            <button id="btn-camp-copy-portal" class="px-3 py-2 rounded-xl bg-gold-500/20 border border-gold-500/40 text-gold-300 text-xs font-semibold">📱 Copia Link Portale</button>
-            <span id="campaign-obsidian-folder-label" class="w-full text-xs text-slate-300">Nessuna cartella collegata</span>
-          </div>
-        </div>
-        <div id="obsidian-campaign-notes-host" class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-5 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2"><div><h3 class="font-bold text-emerald-400 text-sm">Note della campagna attiva</h3><p class="text-xs text-slate-400">Note sincronizzate dalla cartella Obsidian della campagna.</p></div><button id="btn-camp-new-note" class="px-3.5 py-2 rounded-xl bg-gold-500 text-obsidian-950 text-xs font-semibold">+ Nuova Nota Campagna .md</button></div>
-          <div id="campaign-notes-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          <span id="obsidian-active-campaign-label" class="text-xs text-slate-400"></span>
         </div>
         <div id="obsidian-workspace-host"></div>
         <div id="obsidian-offline-host" class="space-y-4"></div>
@@ -2712,6 +2702,9 @@
       saveState();
       renderCampaigns();
       renderInfoBoard();
+      obsNavigationHistory = []; obsForwardHistory = [];
+      obsCurrentFolderId = ''; obsCurrentFolderPath = '';
+      if (document.getElementById('obsidian-workspace-shell')) loadObsidianVaultFolders(true);
     };
 
     const sysPresetSel = document.getElementById('edit-camp-system-preset');
@@ -2743,12 +2736,7 @@
     }
 
     document.getElementById('btn-edit-campaign').onclick = openEditCampaignModal;
-    document.getElementById('btn-camp-choose-folder').onclick = async () => {
-      if (!appState.obsidianVault.folders.length) {
-        await loadObsidianVaultFolders(true);
-      }
-      openEditCampaignModal();
-    };
+    const chooseCampFolder = document.getElementById('btn-camp-choose-folder'); if (chooseCampFolder) chooseCampFolder.onclick = async () => { if (!appState.obsidianVault.folders.length) await loadObsidianVaultFolders(true); openEditCampaignModal(); };
     document.getElementById('edit-camp-cancel').onclick = () => {
       const m = document.getElementById('campaign-edit-modal');
       m.classList.add('hidden'); m.classList.remove('flex');
@@ -2771,10 +2759,12 @@
       const m = document.getElementById('campaign-edit-modal');
       m.classList.add('hidden'); m.classList.remove('flex');
       renderCampaigns();
+      obsCurrentFolderId = ''; obsCurrentFolderPath = ''; obsNavigationHistory = []; obsForwardHistory = [];
+      if (document.getElementById('tab-obsidian') && !document.getElementById('tab-obsidian').classList.contains('hidden')) loadObsidianVaultFolders(true);
       showToast(`Campagna "${camp.name}" (${camp.system}) aggiornata.`, 'success');
     };
 
-    document.getElementById('btn-camp-copy-portal').onclick = () => {
+    const campCopyPortalBtn = document.getElementById('btn-camp-copy-portal'); if (campCopyPortalBtn) campCopyPortalBtn.onclick = () => {
       const camp = getActiveCampaign();
       const link = getPlayerPortalUrl(camp?.id || '');
       copyTextToClipboard(link);
@@ -2799,7 +2789,7 @@
     };
 
     // Sincronizza tutte le note .md dalla sottocartella Obsidian collegata alla campagna
-    document.getElementById('btn-camp-sync-obsidian').onclick = async () => {
+    const campSyncNotesBtn = document.getElementById('btn-camp-sync-obsidian'); if (campSyncNotesBtn) campSyncNotesBtn.onclick = async () => {
       const camp = getActiveCampaign();
       if (!camp) return;
       showToast('Sincronizzazione note da Obsidian in corso...', 'info');
@@ -2840,7 +2830,7 @@
     };
 
     // Nuova nota direttamente nella cartella della campagna
-    document.getElementById('btn-camp-new-note').onclick = () => {
+    const campNewNoteButton = document.getElementById('btn-camp-new-note'); if (campNewNoteButton) campNewNoteButton.onclick = () => {
       const camp = getActiveCampaign();
       if (!camp) return;
       openObsidianEditor({
@@ -2856,7 +2846,7 @@
     };
 
     // Esporta indice riepilogativo campagna con collegamenti [[PG]] e [[PNG]] verso Obsidian
-    document.getElementById('btn-camp-export-summary').onclick = () => {
+    const campExportSummaryBtn = document.getElementById('btn-camp-export-summary'); if (campExportSummaryBtn) campExportSummaryBtn.onclick = () => {
       const camp = getActiveCampaign();
       if (!camp) return;
       const body = [
@@ -3197,18 +3187,16 @@
       if (!camp) {
         heading.textContent = 'Nessuna Campagna Attiva';
         sysBadge.textContent = '—';
-        folderLbl.textContent = 'Crea una nuova campagna per iniziare.';
+        if (folderLbl) folderLbl.textContent = 'Crea una nuova campagna per iniziare.';
         box.innerHTML = `<div class="bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-sm text-slate-400">Premi "+ Nuova Campagna" in alto a destra per creare la tua prima campagna.</div>`;
-        notesList.innerHTML = '';
+        if (notesList) notesList.innerHTML = '';
         return;
       }
 
       const dndMode = isDnd5e2014(camp);
       heading.textContent = camp.name;
       sysBadge.textContent = camp.system || 'Custom';
-      folderLbl.textContent = camp.obsidianFolderPath
-        ? `📁 ${camp.obsidianFolderPath}`
-        : 'Cartella principale Obsidian (clicca "Scegli Sottocartella" per collegarne una dedicata)';
+      if (folderLbl) folderLbl.textContent = camp.obsidianFolderPath ? `📁 ${camp.obsidianFolderPath}` : 'Cartella principale Obsidian';
 
       box.innerHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
@@ -3560,10 +3548,10 @@
         card.querySelector('[data-npc-export]').onclick = () => exportNpcToObsidian(camp, npc);
       });
 
-      // Note sincronizzate da Obsidian
-      if (!camp.syncedNotes || !camp.syncedNotes.length) {
+      // Note sincronizzate da Obsidian (pannello legacy, se presente)
+      if (notesList && (!camp.syncedNotes || !camp.syncedNotes.length)) {
         notesList.innerHTML = `<p class="col-span-full text-xs text-slate-500">Nessuna nota sincronizzata ancora. Collega una sottocartella di Obsidian e premi "Sincronizza Note da Obsidian".</p>`;
-      } else {
+      } else if (notesList) {
         notesList.innerHTML = camp.syncedNotes.map((n, i) => `
           <div class="bg-obsidian-950 border border-obsidian-800 hover:border-emerald-500/50 rounded-xl p-3.5 flex flex-col justify-between gap-2 transition">
             <div>
@@ -4198,17 +4186,13 @@
         };
       });
     }
-    document.getElementById('btn-obs-quick-open').onclick = openQuickSwitcher;
+    const quickOpenButton = document.getElementById('btn-obs-quick-open'); if (quickOpenButton) quickOpenButton.onclick = openQuickSwitcher;
     document.getElementById('obs-qs-close').onclick = closeQuickSwitcher;
     document.getElementById('obs-quick-switcher').onclick = (e) => { if (e.target.id === 'obs-quick-switcher') closeQuickSwitcher(); };
     document.getElementById('obs-qs-input').oninput = (e) => renderQuickSwitcherResults(e.target.value);
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openQuickSwitcher();
-      } else if (e.key === 'Escape' && !document.getElementById('obs-quick-switcher').classList.contains('hidden')) {
-        closeQuickSwitcher();
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && !document.getElementById('tab-obsidian')?.classList.contains('hidden')) { e.preventDefault(); saveObsidianNoteDirect(); }
+      else if (e.key === 'Escape' && document.getElementById('obs-quick-switcher') && !document.getElementById('obs-quick-switcher').classList.contains('hidden')) closeQuickSwitcher();
     });
 
     // Vista Grafo Interattiva (Canvas HTML5)
@@ -4338,15 +4322,6 @@
       }
     };
 
-    document.getElementById('btn-link-folder-to-campaign').onclick = () => {
-      const camp = getActiveCampaign();
-      if (!camp) return showToast('Crea o seleziona prima una campagna.', 'warn');
-      camp.obsidianFolderId = appState.obsidianVault.selectedFolderId || '';
-      camp.obsidianFolderPath = appState.obsidianVault.selectedFolderPath || '/Obsidian';
-      saveState();
-      renderCampaigns();
-      showToast(`Cartella "${camp.obsidianFolderPath}" collegata a "${camp.name}"!`, 'success');
-    };
 
     // Apertura Editor Obsidian Integrato
     function openObsidianEditor({ fileId = '', name = 'nuova_nota.md', content = '', type = 'nota', tags = '', folderId = '', folderPath = '/Obsidian' } = {}, pushToHistory = false) {
@@ -4386,15 +4361,19 @@
       renderObsidianTabsBar();
 
       renderObsidianLivePreview();
+      markObsidianClean();
     }
 
     document.getElementById('btn-new-obsidian-note').onclick = () => {
       const camp = getActiveCampaign();
       openObsidianEditor({
-        name: 'nuova_nota.md',
-        content: '# Nuova Nota\n\n',
+        name: 'nuova_nota.md', content: '# Nuova Nota\n\n',
+        folderId: obsCurrentFolderId || getCampaignVaultRootId(),
+        folderPath: obsCurrentFolderPath || getCampaignVaultRootPath(),
         tags: camp ? camp.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') : ''
       }, true);
+      markObsidianDirty();
+      document.getElementById('obsidian-note-name').focus();
     };
 
     // Toolbar Markdown
@@ -4438,356 +4417,250 @@
       if (badge) badge.textContent = getAllCandidateKeywords().length;
     }
 
-    function renderObsidianFolderSelect() {
-      const sel = document.getElementById('obsidian-folder-select');
-      if (!sel) return;
-      const folders = appState.obsidianVault.folders || [];
-      sel.innerHTML = `<option value="">/ (Cartella Principale Obsidian)</option>` +
-        folders.map(f => `<option value="${esc(f.id)}" data-path="${esc(f.path)}">${esc(f.path)}</option>`).join('');
-      if (appState.obsidianVault.selectedFolderId && folders.some(f => f.id === appState.obsidianVault.selectedFolderId)) {
-        sel.value = appState.obsidianVault.selectedFolderId;
+    let obsCurrentFolderId = '';
+    let obsCurrentFolderPath = '';
+    let obsNavigationHistory = [];
+    let obsForwardHistory = [];
+    let obsDirty = false;
+    let obsFolderMap = new Map();
+
+    function getCampaignVaultRootId() {
+      const camp = getActiveCampaign();
+      return camp?.obsidianFolderId || appState.obsidianVault.rootId || '';
+    }
+    function getCampaignVaultRootPath() {
+      const camp = getActiveCampaign();
+      const root = (appState.obsidianVault.folders || []).find(f => f.id === (camp?.obsidianFolderId || ''));
+      return root?.path || camp?.obsidianFolderPath || appState.obsidianVault.rootPath || '/Obsidian';
+    }
+    function getCampaignScopedPath() { return getCampaignVaultRootPath().replace(/\/+$/, ''); }
+    function isPathInCampaignScope(path) {
+      const root = getCampaignScopedPath();
+      const normalized = String(path || '').replace(/\/+$/, '');
+      return normalized === root || normalized.startsWith(root + '/');
+    }
+    function setObsFolder(folderId, folderPath, addHistory = true) {
+      const next = { id: folderId || getCampaignVaultRootId(), path: folderPath || getCampaignVaultRootPath() };
+      if (addHistory && obsCurrentFolderPath && (obsCurrentFolderId !== next.id || obsCurrentFolderPath !== next.path)) {
+        obsNavigationHistory.push({ id: obsCurrentFolderId, path: obsCurrentFolderPath });
+        if (obsNavigationHistory.length > 100) obsNavigationHistory.shift();
+        obsForwardHistory = [];
       }
+      obsCurrentFolderId = next.id;
+      obsCurrentFolderPath = next.path;
+      appState.obsidianVault.selectedFolderId = next.id;
+      appState.obsidianVault.selectedFolderPath = next.path;
+      saveState();
+      renderObsBreadcrumb();
       const pathLbl = document.getElementById('drive-current-path-label');
-      if (pathLbl) pathLbl.textContent = appState.obsidianVault.selectedFolderPath || '/Obsidian';
+      if (pathLbl) pathLbl.textContent = next.path;
+      const badge = document.getElementById('editor-target-folder-badge');
+      if (badge && !editorCtx.fileId) badge.textContent = 'Cartella: ' + next.path;
+      updateObsNavButtons();
+    }
+    function renderObsBreadcrumb() {
+      const box = document.getElementById('obs-breadcrumb');
+      if (!box) return;
+      const rootPath = getCampaignScopedPath();
+      const current = obsCurrentFolderPath || rootPath;
+      const rel = current === rootPath ? [] : current.slice(rootPath.length).replace(/^\//, '').split('/').filter(Boolean);
+      const crumbs = [{ label: rootPath.split('/').filter(Boolean).slice(-1)[0] || 'Campagna', path: rootPath, id: getCampaignVaultRootId() }];
+      let p = rootPath;
+      rel.forEach(name => { p += '/' + name; const f = (appState.obsidianVault.folders || []).find(x => x.path === p); crumbs.push({ label: name, path: p, id: f?.id || '' }); });
+      box.innerHTML = crumbs.map((c, i) => `${i ? '<span class="text-slate-600">/</span>' : ''}<button type="button" data-crumb="${i}" class="hover:text-white ${i === crumbs.length - 1 ? 'text-slate-100 font-semibold' : 'text-slate-400'}">${esc(c.label)}</button>`).join('');
+      box.querySelectorAll('[data-crumb]').forEach(btn => btn.onclick = () => {
+        const c = crumbs[+btn.dataset.crumb];
+        const f = (appState.obsidianVault.folders || []).find(x => x.path === c.path);
+        navigateObsFolder(f?.id || getCampaignVaultRootId(), c.path);
+      });
+    }
+    function updateObsNavButtons() {
+      const back = document.getElementById('obs-nav-back'), forward = document.getElementById('obs-nav-forward'), up = document.getElementById('obs-nav-up');
+      if (back) back.disabled = !obsNavigationHistory.length;
+      if (forward) forward.disabled = !obsForwardHistory.length;
+      if (up) up.disabled = !obsCurrentFolderPath || obsCurrentFolderPath === getCampaignScopedPath();
+      [back, forward, up].forEach(b => { if (b) b.classList.toggle('opacity-40', b.disabled); });
+    }
+    async function navigateObsFolder(folderId, folderPath, historyMode = 'push') {
+      if (!isPathInCampaignScope(folderPath)) return;
+      if (historyMode === 'push') setObsFolder(folderId, folderPath, true);
+      else { obsCurrentFolderId = folderId; obsCurrentFolderPath = folderPath; appState.obsidianVault.selectedFolderId = folderId; appState.obsidianVault.selectedFolderPath = folderPath; saveState(); renderObsBreadcrumb(); updateObsNavButtons(); }
+      await loadDriveFolderFiles(folderId, true);
+    }
+    function renderObsidianFolderSelect() {
+      const campRootId = getCampaignVaultRootId();
+      const campRootPath = getCampaignVaultRootPath();
+      const folders = (appState.obsidianVault.folders || []).filter(f => isPathInCampaignScope(f.path));
+      obsFolderMap = new Map(folders.map(f => [f.id, f]));
+      if (!obsCurrentFolderId || !obsFolderMap.has(obsCurrentFolderId)) {
+        obsCurrentFolderId = campRootId;
+        obsCurrentFolderPath = campRootPath;
+      }
+      appState.obsidianVault.selectedFolderId = obsCurrentFolderId;
+      appState.obsidianVault.selectedFolderPath = obsCurrentFolderPath;
+      const pathLbl = document.getElementById('drive-current-path-label');
+      if (pathLbl) pathLbl.textContent = obsCurrentFolderPath;
+      const campLbl = document.getElementById('obsidian-active-campaign-label');
+      if (campLbl) campLbl.textContent = getActiveCampaign()?.name ? `Campagna: ${getActiveCampaign().name}` : 'Nessuna campagna attiva';
+      renderObsBreadcrumb(); updateObsNavButtons();
     }
 
     async function loadObsidianVaultFolders(silent = false) {
-      if (!silent) showToast('Scansione cartelle e note Obsidian su Google Drive...', 'info');
+      if (!silent) showToast('Sincronizzazione note e cartelle della campagna...', 'info');
       try {
         const [foldersRes, infoRes] = await Promise.all([
-          fetch(`${OBSIDIAN_SCRIPT_URL}?action=listFolders`),
-          fetch(`${OBSIDIAN_SCRIPT_URL}?action=vaultInfo`)
+          fetch(`${OBSIDIAN_SCRIPT_URL}?action=listFolders`), fetch(`${OBSIDIAN_SCRIPT_URL}?action=vaultInfo`)
         ]);
-        const foldersData = await foldersRes.json();
-        const infoData = await infoRes.json();
+        const foldersData = await foldersRes.json(), infoData = await infoRes.json();
         if (!foldersData.ok) throw new Error(foldersData.error || 'Impossibile leggere le cartelle del Vault');
         if (!infoData.ok) throw new Error(infoData.error || 'Impossibile leggere l’indice del Vault');
-
         const rawFolders = foldersData.folders || foldersData.items || foldersData.tree || [];
         const flatFolders = [];
-        const walkFolders = (items, parentPath = '') => {
-          (Array.isArray(items) ? items : []).forEach(folder => {
-            if (!folder || typeof folder !== 'object') return;
-            const name = folder.name || folder.title || '';
-            const path = folder.path || (name ? `${parentPath}/${name}` : parentPath);
-            if (folder.id) flatFolders.push({ id: folder.id, name, path });
-            walkFolders(folder.subfolders || folder.children || folder.folders || [], path);
-          });
-        };
-        walkFolders(rawFolders, '/' + (foldersData.rootName || infoData.rootName || 'Obsidian'));
-
+        const walkFolders = (items, parentPath = '', parentId = '') => (Array.isArray(items) ? items : []).forEach(folder => {
+          if (!folder || typeof folder !== 'object') return;
+          const name = folder.name || folder.title || '';
+          const path = folder.path || (name ? `${parentPath}/${name}` : parentPath);
+          const id = folder.id || folder.folderId || '';
+          if (id) flatFolders.push({ id, name, path, parentId: folder.parentId || parentId });
+          walkFolders(folder.subfolders || folder.children || folder.folders || [], path, id);
+        });
+        walkFolders(rawFolders, '', '');
+        appState.obsidianVault.rootId = foldersData.rootId || infoData.rootId || flatFolders[0]?.id || '';
+        appState.obsidianVault.rootPath = foldersData.rootName || infoData.rootName || flatFolders[0]?.name || 'Obsidian';
         appState.obsidianVault.folders = flatFolders;
-        const keywordPayload = infoData.vaultKeywords || infoData.keywords || infoData.notes || foldersData.vaultKeywords || [];
-        appState.obsidianVault.keywords = Array.isArray(keywordPayload)
-          ? keywordPayload.map(k => typeof k === 'string' ? k : (k.title || k.name || '')).filter(Boolean)
-          : [];
-        // Codice.gs restituisce notesIndex come array; l'app lo usa tramite Object.values().
-        // Mantieni compatibilità anche con eventuali vecchie risposte fileIndex.
-        appState.obsidianVault.fileIndex = infoData.fileIndex || foldersData.fileIndex ||
-          infoData.notesIndex || foldersData.notesIndex || [];
-        if (!appState.obsidianVault.selectedFolderPath) {
-          appState.obsidianVault.selectedFolderPath = '/' + (foldersData.rootName || infoData.rootName || 'Obsidian');
-        }
-        saveState();
-        renderObsidianFolderSelect();
-        updateVaultKeywordsBadge();
-        await loadDriveFolderFiles(appState.obsidianVault.selectedFolderId || '', true);
-        if (!silent) showToast(`Vault sincronizzato: ${appState.obsidianVault.folders.length} cartelle e ${appState.obsidianVault.keywords.length} note indicizzate!`, 'success');
-      } catch (err) {
-        showToast('Errore connessione Obsidian (Drive): ' + err.message, 'error');
-      }
+        const keywordPayload = infoData.vaultKeywords || infoData.keywords || infoData.notes || foldersData.vaultKeywords || foldersData.keywords || [];
+        appState.obsidianVault.keywords = Array.isArray(keywordPayload) ? keywordPayload.map(k => typeof k === 'string' ? k : (k.title || k.name || '')).filter(Boolean) : [];
+        const rawIndex = infoData.fileIndex || foldersData.fileIndex || infoData.notesIndex || foldersData.notesIndex || [];
+        const folderPathById = new Map(flatFolders.map(f => [f.id, f.path]));
+        const normalizedIndex = Array.isArray(rawIndex) ? rawIndex : Object.values(rawIndex || {});
+        appState.obsidianVault.fileIndex = Object.fromEntries(normalizedIndex.map(f => {
+          const title = String(f.title || f.name || '').replace(/\.md$/i, '');
+          const folderPath = folderPathById.get(f.folderId) || appState.obsidianVault.rootPath;
+          return [title.toLowerCase(), { ...f, title, path: `${folderPath}/${f.name || title + '.md'}` }];
+        }));
+        const rootId = getCampaignVaultRootId(), rootPath = getCampaignVaultRootPath();
+        const keepCurrent = obsCurrentFolderId && isPathInCampaignScope(obsCurrentFolderPath) && (flatFolders.some(f => f.id === obsCurrentFolderId) || obsCurrentFolderId === rootId);
+        if (!keepCurrent) { obsNavigationHistory = []; obsForwardHistory = []; obsCurrentFolderId = rootId; obsCurrentFolderPath = rootPath; }
+        setObsFolder(obsCurrentFolderId || rootId, obsCurrentFolderPath || rootPath, false);
+        saveState(); renderObsidianFolderSelect(); updateVaultKeywordsBadge();
+        await loadDriveFolderFiles(obsCurrentFolderId, true);
+        if (!silent) showToast(`Campagna sincronizzata: ${flatFolders.filter(f => isPathInCampaignScope(f.path)).length} cartelle e ${Object.keys(appState.obsidianVault.fileIndex || {}).length} note indicizzate.`, 'success');
+      } catch (err) { showToast('Errore sincronizzazione Obsidian: ' + err.message, 'error'); }
     }
 
     async function loadDriveFolderFiles(folderId = '', silent = false) {
       const countEl = document.getElementById('drive-files-count');
       if (countEl) countEl.textContent = 'Caricamento...';
       try {
-        const q = folderId ? `&folderId=${encodeURIComponent(folderId)}` : '';
-        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list${q}`);
-        const data = await res.json();
+        const targetId = folderId || getCampaignVaultRootId();
+        const targetPath = obsFolderMap.get(targetId)?.path || obsCurrentFolderPath || getCampaignVaultRootPath();
+        if (!isPathInCampaignScope(targetPath)) throw new Error('Cartella fuori dalla campagna attiva.');
+        const q = targetId ? `&folderId=${encodeURIComponent(targetId)}` : '';
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list${q}`), data = await res.json();
         if (!data.ok) throw new Error(data.error || 'Errore lettura cartella Drive');
-        lastDriveFilesCache = {
-          folderId: data.folderId || folderId,
-          folderName: data.folderName || 'Obsidian',
-          subfolders: data.subfolders || [],
-          files: data.files || []
-        };
+        lastDriveFilesCache = { folderId: data.folderId || targetId, folderName: data.folderName || 'Campagna', subfolders: data.subfolders || [], files: (data.files || []).filter(f => /\.md$/i.test(f.name || '')) };
         renderDriveFilesList(document.getElementById('obs-file-search')?.value || '');
         if (!silent) showToast(`Cartella "${lastDriveFilesCache.folderName}" aggiornata.`, 'info');
-      } catch (err) {
-        if (countEl) countEl.textContent = 'Errore';
-        showToast('Errore lettura file Drive: ' + err.message, 'error');
-      }
+      } catch (err) { if (countEl) countEl.textContent = 'Errore'; showToast('Errore lettura cartella Drive: ' + err.message, 'error'); }
     }
 
     function renderDriveFilesList(searchQuery = '') {
-      const listEl = document.getElementById('drive-files-list');
-      const countEl = document.getElementById('drive-files-count');
+      const listEl = document.getElementById('drive-files-list'), countEl = document.getElementById('drive-files-count');
       if (!listEl) return;
-
       const q = searchQuery.trim().toLowerCase();
-      // Se l'utente sta cercando, cerca in tutto l'indice globale del Vault
       if (q) {
-        const matches = Object.values(appState.obsidianVault.fileIndex || {})
-          .filter(f => f.title.toLowerCase().includes(q) || (f.path || '').toLowerCase().includes(q))
-          .slice(0, 50);
-        if (countEl) countEl.textContent = `${matches.length} risultati`;
-        if (!matches.length) {
-          listEl.innerHTML = `<p class="text-xs text-slate-500 p-2">Nessuna nota trovata per "${esc(searchQuery)}".</p>`;
-          return;
-        }
-        listEl.innerHTML = matches.map((f, i) => `
-          <button data-search-file="${i}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 hover:border-mystic-500/40 transition text-xs">
-            <div class="font-semibold text-emerald-300 truncate">📄 ${esc(f.name)}</div>
-            <div class="text-[10px] text-slate-500 truncate">${esc(f.path)}</div>
-          </button>`).join('');
-        listEl.querySelectorAll('[data-search-file]').forEach(btn => {
-          btn.onclick = () => {
-            const f = matches[+btn.dataset.searchFile];
-            openDriveFileById(f.id, f.name, f.folderId, f.path);
-          };
-        });
+        const rootPath = getCampaignScopedPath();
+        const matches = Object.values(appState.obsidianVault.fileIndex || {}).filter(f => isPathInCampaignScope(f.path || '') && ((f.title || f.name || '').toLowerCase().includes(q) || (f.path || '').toLowerCase().includes(q))).slice(0, 100);
+        const folders = (appState.obsidianVault.folders || []).filter(f => isPathInCampaignScope(f.path) && f.path.toLowerCase().includes(q)).slice(0, 50);
+        if (countEl) countEl.textContent = `${folders.length} cartelle • ${matches.length} note`;
+        if (!folders.length && !matches.length) { listEl.innerHTML = `<p class="text-xs text-slate-500 p-3 text-center">Nessun risultato in questa campagna.</p>`; return; }
+        listEl.innerHTML = folders.map((f, i) => `<div class="flex items-center gap-1"><button data-search-folder="${i}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📁 ${esc(f.name)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path)}</span></button></div>`).join('') + matches.map((f, i) => `<div class="flex items-center gap-1"><button data-search-note="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📄 ${esc(f.name || f.title)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path || '')}</span></button><button data-rename-search="${i}" class="obs-row-action px-2 text-xs" title="Rinomina">✏️</button><button data-delete-search="${i}" class="obs-row-action px-2 text-xs" title="Elimina">🗑</button></div>`).join('');
+        listEl.querySelectorAll('[data-search-folder]').forEach(b => b.onclick = () => { const f = folders[+b.dataset.searchFolder]; navigateObsFolder(f.id, f.path); });
+        listEl.querySelectorAll('[data-search-note]').forEach(b => b.onclick = () => { const f = matches[+b.dataset.searchNote]; openDriveFileById(f.id, f.name, f.folderId, (f.path || '').replace(/\/[^/]+$/, '')); });
+        listEl.querySelectorAll('[data-rename-search]').forEach(b => b.onclick = () => renameObsidianNote(matches[+b.dataset.renameSearch]));
+        listEl.querySelectorAll('[data-delete-search]').forEach(b => b.onclick = () => deleteObsidianNote(matches[+b.dataset.deleteSearch]));
         return;
       }
-
-      const subs = lastDriveFilesCache.subfolders || [];
-      const files = lastDriveFilesCache.files || [];
-      if (countEl) countEl.textContent = `${subs.length} cartelle • ${files.length} file`;
-
-      if (!subs.length && !files.length) {
-        listEl.innerHTML = `<p class="text-xs text-slate-500 p-2">Cartella vuota o non ancora sincronizzata. Premi "↻ Sincronizza Vault".</p>`;
-        return;
-      }
-
-      listEl.innerHTML =
-        subs.map(sf => `
-          <button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900/90 hover:bg-obsidian-800 border border-obsidian-800 hover:border-gold-500/40 flex items-center gap-2 text-xs text-gold-300 font-semibold transition">
-            <span>📁</span><span class="truncate">${esc(sf.name)}</span>
-          </button>`).join('') +
-        files.map((f, idx) => {
-          const isMd = f.name.toLowerCase().endsWith('.md');
-          return `
-            <button data-open-file="${idx}" class="w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900/70 hover:bg-obsidian-800 border border-obsidian-800 hover:border-emerald-500/40 flex items-center justify-between gap-2 text-xs transition">
-              <span class="truncate ${isMd ? 'text-emerald-300 font-medium' : 'text-slate-300'}">${isMd ? '📄 ' : '📎 '}${esc(f.name)}</span>
-              <span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span>
-            </button>`;
-        }).join('');
-
-      listEl.querySelectorAll('[data-open-sub]').forEach(btn => {
-        btn.onclick = () => {
-          const sid = btn.dataset.openSub;
-          const found = (appState.obsidianVault.folders || []).find(f => f.id === sid);
-          appState.obsidianVault.selectedFolderId = sid;
-          appState.obsidianVault.selectedFolderPath = found ? found.path : ((appState.obsidianVault.selectedFolderPath || '/Obsidian') + '/' + btn.dataset.subName);
-          saveState();
-          renderObsidianFolderSelect();
-          loadDriveFolderFiles(sid, true);
-        };
-      });
-
-      listEl.querySelectorAll('[data-open-file]').forEach(btn => {
-        btn.onclick = () => {
-          const f = files[+btn.dataset.openFile];
-          if (!f) return;
-          if (!f.name.toLowerCase().endsWith('.md') && !f.name.toLowerCase().endsWith('.txt')) {
-            return showToast('Puoi modificare direttamente i file .md e .txt qui dentro.', 'info');
-          }
-          openDriveFileById(f.id, f.name, lastDriveFilesCache.folderId, appState.obsidianVault.selectedFolderPath);
-        };
-      });
+      const subs = (lastDriveFilesCache.subfolders || []).slice().sort((a,b) => a.name.localeCompare(b.name, 'it'));
+      const files = (lastDriveFilesCache.files || []).filter(f => /\.md$/i.test(f.name || '')).slice().sort((a,b) => a.name.localeCompare(b.name, 'it'));
+      if (countEl) countEl.textContent = `${subs.length} cartelle • ${files.length} note`;
+      if (!subs.length && !files.length) { listEl.innerHTML = `<div class="text-center text-xs text-slate-500 p-8">Cartella vuota — usa <span class="text-amber-300">+ Nuova Cartella</span> o <span class="text-blue-300">+ Nuova Nota</span>.</div>`; return; }
+      listEl.innerHTML = subs.map((sf, i) => `<div class="flex items-center gap-1"><button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/90 hover:bg-obsidian-800 border border-obsidian-800 flex items-center gap-2 text-xs font-semibold"><span>📁</span><span class="truncate">${esc(sf.name)}</span></button><button data-rename-folder="${i}" class="obs-row-action px-2 text-xs" title="Rinomina cartella">✏️</button><button data-delete-folder="${i}" class="obs-row-action px-2 text-xs" title="Elimina cartella">🗑</button></div>`).join('') + files.map((f, i) => `<div class="flex items-center gap-1"><button data-open-file="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/70 hover:bg-obsidian-800 border border-obsidian-800 flex items-center justify-between gap-2 text-xs"><span class="truncate">📄 ${esc(f.name)}</span><span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span></button><button data-rename-file="${i}" class="obs-row-action px-2 text-xs" title="Rinomina nota">✏️</button><button data-delete-file="${i}" class="obs-row-action px-2 text-xs" title="Elimina nota">🗑</button></div>`).join('');
+      listEl.querySelectorAll('[data-open-sub]').forEach(b => b.onclick = () => { const sf = subs.find(x => x.id === b.dataset.openSub); navigateObsFolder(sf.id, obsCurrentFolderPath.replace(/\/+$/, '') + '/' + sf.name); });
+      listEl.querySelectorAll('[data-open-file]').forEach(b => b.onclick = () => { const f = files[+b.dataset.openFile]; if (f) openDriveFileById(f.id, f.name, lastDriveFilesCache.folderId, obsCurrentFolderPath); });
+      listEl.querySelectorAll('[data-rename-folder]').forEach(b => b.onclick = () => renameObsidianFolder(subs[+b.dataset.renameFolder]));
+      listEl.querySelectorAll('[data-delete-folder]').forEach(b => b.onclick = () => deleteObsidianFolder(subs[+b.dataset.deleteFolder]));
+      listEl.querySelectorAll('[data-rename-file]').forEach(b => b.onclick = () => renameObsidianNote(files[+b.dataset.renameFile]));
+      listEl.querySelectorAll('[data-delete-file]').forEach(b => b.onclick = () => deleteObsidianNote(files[+b.dataset.deleteFile]));
     }
 
-    async function openDriveFileById(fileId, fallbackName = 'nota.md', fallbackFolderId = '', fallbackPath = '/Obsidian') {
-      showToast(`Apertura "${fallbackName}"...`, 'info');
-      try {
-        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=read&fileId=${encodeURIComponent(fileId)}`);
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Impossibile leggere il file');
-        openObsidianEditor({
-          fileId: data.id,
-          name: data.name || fallbackName,
-          content: data.content || '',
-          folderId: data.folderId || fallbackFolderId || appState.obsidianVault.selectedFolderId || '',
-          folderPath: fallbackPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
-        }, true);
-      } catch (err) {
-        showToast('Errore lettura nota: ' + err.message, 'error');
-      }
+    async function renameObsidianNote(file) {
+      if (!file) return;
+      const name = await showPrompt('Rinomina nota', 'Nuovo nome della nota:', file.name.replace(/\.md$/i, ''));
+      if (!name || !name.trim()) return;
+      try { const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'renameNote', fileId: file.id, name: name.trim() }) }); const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Rinomina non riuscita');
+        if (editorCtx.fileId === file.id) document.getElementById('obsidian-note-name').value = d.name;
+        await loadObsidianVaultFolders(true); showToast('Nota rinominata.', 'success');
+      } catch (e) { showToast('Errore rinomina nota: ' + e.message, 'error'); }
+    }
+    async function deleteObsidianNote(file) {
+      if (!file || !(await showConfirm('Elimina nota', `Spostare "${file.name}" nel cestino di Google Drive?`))) return;
+      try { const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteNote', fileId: file.id }) }); const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Eliminazione non riuscita');
+        if (editorCtx.fileId === file.id) { editorCtx.fileId = ''; document.getElementById('obsidian-note-name').value = ''; document.getElementById('obsidian-note-content').value = ''; }
+        await loadObsidianVaultFolders(true); showToast('Nota eliminata.', 'success');
+      } catch (e) { showToast('Errore eliminazione nota: ' + e.message, 'error'); }
+    }
+    async function renameObsidianFolder(folder) {
+      if (!folder) return;
+      const name = await showPrompt('Rinomina cartella', 'Nuovo nome della cartella:', folder.name);
+      if (!name || !name.trim()) return;
+      try { const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'renameFolder', folderId: folder.id, name: name.trim() }) }); const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Rinomina non riuscita');
+        const camp = getActiveCampaign(); if (camp && camp.obsidianFolderId === folder.id) camp.obsidianFolderPath = d.path || name.trim();
+        await loadObsidianVaultFolders(true); showToast('Cartella rinominata.', 'success');
+      } catch (e) { showToast('Errore rinomina cartella: ' + e.message, 'error'); }
+    }
+    async function deleteObsidianFolder(folder) {
+      if (!folder || !(await showConfirm('Elimina cartella', `Spostare "${folder.name}" e tutto il suo contenuto nel cestino?`))) return;
+      try { const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'deleteFolder', folderId: folder.id }) }); const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Eliminazione non riuscita');
+        await loadObsidianVaultFolders(true); showToast('Cartella eliminata.', 'success');
+      } catch (e) { showToast('Errore eliminazione cartella: ' + e.message, 'error'); }
     }
 
-    async function openObsidianNoteByWikilink(targetTitle) {
-      const clean = String(targetTitle || '').trim();
-      if (!clean) return;
-      const key = clean.toLowerCase();
-
-      // 1. Cerca prima nell'indice globale di Google Drive
-      const idxHit = (appState.obsidianVault.fileIndex || {})[key];
-      if (idxHit && idxHit.id) {
-        return openDriveFileById(idxHit.id, idxHit.name, idxHit.folderId, idxHit.path);
-      }
-
-      // 2. Cerca nelle note già sincronizzate della campagna attiva
-      const camp = getActiveCampaign();
-      const localHit = (camp?.syncedNotes || []).find(n => n.name.replace(/\.md$/i, '').trim().toLowerCase() === key);
-      if (localHit) {
-        return openObsidianEditor({
-          fileId: localHit.id,
-          name: localHit.name,
-          content: localHit.content,
-          folderId: camp.obsidianFolderId || appState.obsidianVault.selectedFolderId || '',
-          folderPath: camp.obsidianFolderPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
-        }, true);
-      }
-
-      // 3. Se non esiste ancora, crea una nuova nota pronta da salvare
-      openObsidianEditor({
-        fileId: '',
-        name: `${clean}.md`,
-        content: `# ${clean}\n\n`,
-        folderId: camp?.obsidianFolderId || appState.obsidianVault.selectedFolderId || '',
-        folderPath: camp?.obsidianFolderPath || appState.obsidianVault.selectedFolderPath || '/Obsidian'
-      }, true);
-      showToast(`Nota "${clean}" non trovata nel Vault: bozza pronta da creare!`, 'info');
-    }
-
-    function renderObsidianLivePreview() {
-      const prev = document.getElementById('obs-live-preview');
-      const ta = document.getElementById('obsidian-note-content');
-      const nameInp = document.getElementById('obsidian-note-name');
-      const backlinksBar = document.getElementById('obs-backlinks-bar');
-      if (!prev || !ta) return;
-
-      const raw = ta.value || '';
-      const currentName = (nameInp?.value || '').trim();
-
-      // Mantieni sincronizzata la scheda attiva in obsTabs
-      const activeTab = obsTabs.find(t => t.key === activeObsTabKey);
-      if (activeTab) {
-        activeTab.content = raw;
-        if (currentName) activeTab.name = currentName;
-      }
-
-      if (!raw.trim()) {
-        prev.innerHTML = `<p class="text-slate-500 text-xs">Anteprima Obsidian live: scrivi o apri una nota dalla barra a sinistra. Clicca su qualsiasi [[Link]] per navigare nel Vault!</p>`;
-      } else {
-        let yamlBadge = '';
-        let body = raw;
-        const fmMatch = raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
-        if (fmMatch) {
-          body = raw.slice(fmMatch[0].length);
-          const props = fmMatch[1].split('\n').map(l => l.trim()).filter(Boolean);
-          yamlBadge = `<div class="mb-3 p-2.5 rounded-xl bg-obsidian-900 border border-obsidian-800 text-[11px] text-slate-400 font-mono space-y-0.5"><div class="text-[10px] uppercase font-bold text-mystic-400 mb-1">Proprietà Obsidian</div>${props.map(p => `<div>${esc(p)}</div>`).join('')}</div>`;
-        }
-
-        const fileIndex = appState.obsidianVault.fileIndex || {};
-        const formatInline = (line) => {
-          let html = esc(line);
-          // [[Target|Alias]] o [[Target]]
-          html = html.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, alias) => {
-            const exists = Boolean(fileIndex[target.trim().toLowerCase()]);
-            const cls = exists ? 'obs-wikilink' : 'obs-wikilink obs-wikilink-missing';
-            return `<button type="button" data-open-wikilink="${esc(target.trim())}" class="${cls}">${esc((alias || target).trim())}</button>`;
-          });
-          html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-          html = html.replace(/\*\*([^*]+)\*\*/g, '<strong class="text-slate-100">$1</strong>');
-          html = html.replace(/\*([^*]+)\*/g, '<em class="text-slate-200">$1</em>');
-          return html;
-        };
-
-        const lines = body.split('\n');
-        let out = [];
-        let inList = false;
-        lines.forEach(line => {
-          const trimmed = line.trim();
-          if (/^[-*]\s+/.test(trimmed)) {
-            if (!inList) { out.push('<ul>'); inList = true; }
-            out.push(`<li>${formatInline(trimmed.replace(/^[-*]\s+/, ''))}</li>`);
-            return;
-          }
-          if (inList) { out.push('</ul>'); inList = false; }
-
-          if (/^###\s+/.test(trimmed)) out.push(`<h3>${formatInline(trimmed.slice(4))}</h3>`);
-          else if (/^##\s+/.test(trimmed)) out.push(`<h2>${formatInline(trimmed.slice(3))}</h2>`);
-          else if (/^#\s+/.test(trimmed)) out.push(`<h1>${formatInline(trimmed.slice(2))}</h1>`);
-          else if (/^>\s*/.test(trimmed)) out.push(`<blockquote>${formatInline(trimmed.replace(/^>\s*/, ''))}</blockquote>`);
-          else if (/^---+$/.test(trimmed)) out.push('<hr />');
-          else if (trimmed === '') out.push('');
-          else out.push(`<p>${formatInline(line)}</p>`);
-        });
-        if (inList) out.push('</ul>');
-
-        prev.innerHTML = yamlBadge + out.join('\n');
-        prev.querySelectorAll('[data-open-wikilink]').forEach(btn => {
-          btn.onclick = () => openObsidianNoteByWikilink(btn.dataset.openWikilink);
-        });
-      }
-
-      // Aggiorna pannello Backlink (note locali sincronizzate o aperte che citano questa nota)
-      if (backlinksBar) {
-        const selfTitle = currentName.replace(/\.md$/i, '').trim().toLowerCase();
-        const links = [];
-        if (selfTitle) {
-          const camp = getActiveCampaign();
-          const pool = [...(camp?.syncedNotes || []), ...obsTabs];
-          const seen = new Set();
-          pool.forEach(n => {
-            const t = (n.name || '').replace(/\.md$/i, '').trim();
-            if (!t || t.toLowerCase() === selfTitle || seen.has(t.toLowerCase())) return;
-            const re = new RegExp(`\\[\\[${escapeRegExp(selfTitle)}(?:\\|[^\\]]+)?\\]\\]`, 'i');
-            if (re.test(n.content || '')) {
-              seen.add(t.toLowerCase());
-              links.push(t);
-            }
-          });
-        }
-        backlinksBar.innerHTML = `<span class="text-slate-500 font-semibold">Backlink (Note che citano questa):</span>` + (
-          links.length
-            ? links.map(t => `<button type="button" data-open-backlink="${esc(t)}" class="obs-wikilink text-xs">${esc(t)}</button>`).join('')
-            : `<span class="text-slate-600">Nessun backlink locale rilevato.</span>`
-        );
-        backlinksBar.querySelectorAll('[data-open-backlink]').forEach(b => {
-          b.onclick = () => openObsidianNoteByWikilink(b.dataset.openBacklink);
-        });
-      }
-    }
-
-    // Listener controlli Obsidian Integrato
     document.getElementById('btn-load-vault-folders').onclick = () => loadObsidianVaultFolders(false);
-    document.getElementById('btn-sync-drive').onclick = () => loadDriveFolderFiles(appState.obsidianVault.selectedFolderId || '', false);
-    document.getElementById('obsidian-folder-select').onchange = (e) => {
-      const sel = e.target;
-      const opt = sel.options[sel.selectedIndex];
-      appState.obsidianVault.selectedFolderId = sel.value || '';
-      appState.obsidianVault.selectedFolderPath = sel.value ? (opt?.dataset.path || opt?.textContent || '/Obsidian') : '/Obsidian';
-      saveState();
-      const pathLbl = document.getElementById('drive-current-path-label');
-      if (pathLbl) pathLbl.textContent = appState.obsidianVault.selectedFolderPath;
-      loadDriveFolderFiles(appState.obsidianVault.selectedFolderId, true);
-    };
+    document.getElementById('btn-sync-obsidian-media').onclick = async () => { const b = document.getElementById('btn-sync-obsidian-media'); b.disabled = true; b.textContent = 'Sincronizzazione…'; try { await syncDriveMedia('audio'); await syncDriveMedia('display'); } finally { b.disabled = false; b.textContent = '☁️ Sincronizza Media'; } };
+    document.getElementById('obs-nav-back').onclick = async () => { const prev = obsNavigationHistory.pop(); if (!prev) return; obsForwardHistory.push({ id: obsCurrentFolderId, path: obsCurrentFolderPath }); await navigateObsFolder(prev.id, prev.path, 'history'); };
+    document.getElementById('obs-nav-forward').onclick = async () => { const next = obsForwardHistory.pop(); if (!next) return; obsNavigationHistory.push({ id: obsCurrentFolderId, path: obsCurrentFolderPath }); await navigateObsFolder(next.id, next.path, 'history'); };
+    document.getElementById('obs-nav-up').onclick = async () => { if (obsCurrentFolderPath === getCampaignScopedPath()) return; const parts = obsCurrentFolderPath.split('/'); parts.pop(); const path = parts.join('/'); const parent = (appState.obsidianVault.folders || []).find(f => f.path === path); await navigateObsFolder(parent?.id || getCampaignVaultRootId(), path); };
     document.getElementById('obs-file-search').oninput = (e) => renderDriveFilesList(e.target.value);
-    document.getElementById('obsidian-note-content').oninput = () => renderObsidianLivePreview();
-    document.getElementById('obsidian-note-name').oninput = () => { renderObsidianLivePreview(); renderObsidianTabsBar(); };
-
+    document.getElementById('obsidian-note-content').oninput = () => { renderObsidianLivePreview(); markObsidianDirty(); };
+    document.getElementById('obsidian-note-name').oninput = () => { renderObsidianLivePreview(); renderObsidianTabsBar(); markObsidianDirty(); };
     document.getElementById('btn-create-drive-folder').onclick = async () => {
-      const name = await showPrompt('Nuova Cartella Obsidian', 'Verrà creata dentro la cartella attualmente selezionata su Google Drive:');
-      if (!name) return;
-      try {
-        const res = await fetch(OBSIDIAN_SCRIPT_URL, {
-          method: 'POST',
-          body: JSON.stringify({
-            action: 'createFolder',
-            parentFolderId: appState.obsidianVault.selectedFolderId || '',
-            name
-          })
-        });
-        const d = await res.json();
-        if (!d.ok) throw new Error(d.error || 'Errore creazione cartella');
-        showToast(`Cartella "${d.name}" creata su Google Drive!`, 'success');
-        await loadObsidianVaultFolders(true);
-      } catch (err) {
-        showToast('Errore creazione cartella: ' + err.message, 'error');
-      }
+      const name = await showPrompt('Nuova Cartella', 'Nome della sottocartella da creare qui:'); if (!name || !name.trim()) return;
+      try { const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'createFolder', parentFolderId: obsCurrentFolderId || getCampaignVaultRootId(), name: name.trim() }) }); const d = await res.json(); if (!d.ok) throw new Error(d.error || 'Errore creazione cartella');
+        await loadObsidianVaultFolders(true); await loadDriveFolderFiles(obsCurrentFolderId, true); showToast(`Cartella "${d.name}" creata.`, 'success');
+      } catch (err) { showToast('Errore creazione cartella: ' + err.message, 'error'); }
     };
+    function markObsidianDirty() { obsDirty = true; const s = document.getElementById('obs-save-status'); if (s) { s.textContent = '● Modifiche non salvate'; s.className = 'text-[10px] text-amber-300'; } }
+    function markObsidianClean() { obsDirty = false; const s = document.getElementById('obs-save-status'); if (s) { s.textContent = '✓ Salvato'; s.className = 'text-[10px] text-emerald-400'; } }
+    async function saveObsidianNoteDirect() {
+      const name = (document.getElementById('obsidian-note-name').value || '').trim();
+      if (!name) return showToast('Inserisci il nome della nota prima di salvarla.', 'warn');
+      const content = document.getElementById('obsidian-note-content').value || '';
+      const btn = document.getElementById('btn-save-obsidian-note'); if (btn) { btn.disabled = true; btn.textContent = 'Salvataggio…'; }
+      try {
+        const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveNote', fileId: editorCtx.fileId || '', folderId: editorCtx.folderId || obsCurrentFolderId || getCampaignVaultRootId(), name, content }) });
+        const d = await res.json(); if (!d.ok) throw new Error(d.error || 'Salvataggio non riuscito');
+        editorCtx.fileId = d.id; editorCtx.folderId = d.folderId || editorCtx.folderId; editorCtx.folderPath = obsCurrentFolderPath || editorCtx.folderPath;
+        const title = d.name.replace(/\.md$/i, '').trim();
+        appState.obsidianVault.keywords = appState.obsidianVault.keywords || []; if (!appState.obsidianVault.keywords.some(k => k.toLowerCase() === title.toLowerCase())) appState.obsidianVault.keywords.push(title);
+        appState.obsidianVault.fileIndex = appState.obsidianVault.fileIndex || {}; appState.obsidianVault.fileIndex[title.toLowerCase()] = { id: d.id, name: d.name, title, folderId: d.folderId, path: `${editorCtx.folderPath}/${d.name}` };
+        document.getElementById('obsidian-note-name').value = d.name; document.getElementById('editor-target-folder-badge').textContent = 'Cartella: ' + editorCtx.folderPath;
+        activeObsTabKey = d.id; const tab = obsTabs.find(t => t.key === activeObsTabKey || t.fileId === d.id); if (tab) { tab.key = d.id; tab.fileId = d.id; tab.name = d.name; tab.content = content; } else obsTabs.push({ key: d.id, fileId: d.id, name: d.name, content, folderId: editorCtx.folderId, folderPath: editorCtx.folderPath });
+        saveState(); updateVaultKeywordsBadge(); renderObsidianTabsBar(); markObsidianClean(); await loadDriveFolderFiles(obsCurrentFolderId, true); showToast(`"${d.name}" salvata su Google Drive.`, 'success');
+      } catch (e) { showToast('Errore salvataggio: ' + e.message, 'error'); }
+      finally { if (btn) { btn.disabled = false; btn.textContent = 'Salva'; } }
+    }
+    document.getElementById('btn-save-obsidian-note').onclick = saveObsidianNoteDirect;
 
     document.getElementById('btn-obs-toggle-expand').onclick = () => {
       const shell = document.getElementById('obsidian-workspace-shell');
@@ -4803,27 +4676,7 @@
       if (prev) openObsidianEditor(prev, false);
     };
 
-    document.getElementById('btn-obs-send-to-board').onclick = () => {
-      const title = (document.getElementById('obsidian-note-name').value || 'Nota Obsidian').replace(/\.md$/i, '').trim();
-      const content = (document.getElementById('obsidian-note-content').value || '').replace(/^---[\s\S]*?---\s*/, '').trim();
-      if (!content) return showToast('La nota è vuota.', 'warn');
-      const camp = getActiveCampaign();
-      appState.infoBoard.unshift({
-        id: uid(),
-        campaignId: camp ? camp.id : '',
-        title,
-        category: 'Nota',
-        content,
-        targetPcId: 'all',
-        visibility: 'private',
-        createdAt: Date.now()
-      });
-      saveState();
-      renderInfoBoard();
-      switchTab('library');
-      switchLibrarySubTab('board');
-      showToast(`"${title}" copiata in Private (Solo Master)!`, 'success');
-    };
+
 
     // --- 8C. FILE LOCALI OFFLINE (INDEXEDDB) ---
     document.getElementById('library-file-input').onchange = async (e) => {
@@ -4904,23 +4757,6 @@
       return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    document.getElementById('btn-confirm-link-obsidian').onclick = () => {
-      const name = document.getElementById('obsidian-note-name').value.trim() || 'nota.md';
-      const rawBody = document.getElementById('obsidian-note-content').value;
-      const type = document.getElementById('obsidian-note-type').value;
-      const tags = document.getElementById('obsidian-note-tags').value.trim();
-      const includeYaml = document.getElementById('obsidian-include-yaml').checked;
-      openObsidianLinkModal({
-        fileId: editorCtx.fileId,
-        name,
-        rawBody,
-        type,
-        tags,
-        includeYaml,
-        folderId: editorCtx.folderId,
-        folderPath: editorCtx.folderPath
-      });
-    };
 
     function openObsidianLinkModal(opts) {
       const candidates = getAllCandidateKeywords();
@@ -6776,7 +6612,7 @@
         if (chatPanel) { chatPanel.classList.remove('lib-sub-panel', 'hidden'); document.getElementById('campaign-chat-host').appendChild(chatPanel); }
         const toolkit = document.getElementById('dm-toolkit-drawer');
         if (toolkit) document.getElementById('campaign-toolkit-host').appendChild(toolkit);
-        document.getElementById('btn-sync-all-obsidian').onclick = async () => { await loadObsidianVaultFolders(false); const c = getActiveCampaign(); if (c) await document.getElementById('btn-camp-sync-obsidian').onclick(); await syncDriveMedia('audio'); await syncDriveMedia('display'); };
+
         switchTab(localStorage.getItem('grimorio_last_tab') || 'display');
         updateDisplayControlsUI();
         syncLoopUI();
@@ -6788,6 +6624,7 @@
         renderLibrary();
         renderObsidianFolderSelect();
         updateVaultKeywordsBadge();
+        loadObsidianVaultFolders(true);
         renderObsidianLivePreview();
         document.getElementById('dm-scratchpad').value = appState.toolkit.scratchpad || '';
         renderDiceLog();
