@@ -1406,7 +1406,11 @@
           const addActBtn = document.getElementById('portal-add-act');
           if (addActBtn) addActBtn.onclick = () => { d.actions.push({ name:'', atk:'', dmg:'', notes:'' }); pushPortalLiveUpdate(true); };
           const magicEn = document.getElementById('portal-magic-en');
-          if (magicEn) magicEn.onchange = () => { d.magic.enabled = magicEn.checked; pushPortalLiveUpdate(true); };
+          if (magicEn) magicEn.onchange = () => {
+            d.magic.enabled = magicEn.checked;
+            pushPortalLiveUpdate();
+            renderPortalSheet();
+          };
           const magicAb = document.getElementById('portal-magic-ab');
           if (magicAb) magicAb.onchange = () => { d.magic.ability = magicAb.value; pushPortalLiveUpdate(true); };
           const spellAdd = document.getElementById('portal-spell-add');
