@@ -4,10 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f1115" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta id="apple-app-title" name="apple-mobile-web-app-title" content="Schermo DM" />
   <title>Schermo DM — Console Master</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,20 +29,18 @@
     ::-webkit-scrollbar-track { background: #12151c; }
     ::-webkit-scrollbar-thumb { background: #252c3d; border-radius: 9999px; }
     input[type="range"] { -webkit-appearance: none; appearance: none; background: #252c3d; height: 6px; border-radius: 9999px; outline: none; }
-    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 18px; height: 18px; border-radius: 50%; background: #f0b956; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #f0b956; cursor: pointer; }
     .fade-in { animation: fadeIn 0.2s ease-out; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .touch-btn { min-height: 40px; touch-action: manipulation; }
+    .touch-btn { min-height: 38px; touch-action: manipulation; }
     .obs-md h1 { font-size: 1.4rem; font-weight: 800; color: #f0b956; margin: 0.6rem 0 0.4rem; border-bottom: 1px solid #252c3d; padding-bottom: 0.2rem; }
     .obs-md h2 { font-size: 1.15rem; font-weight: 700; color: #e2e8f0; margin: 0.8rem 0 0.35rem; }
     .obs-md p { margin: 0.4rem 0; line-height: 1.6; color: #cbd5e1; }
-    .obs-md ul { list-style: disc; padding-left: 1.3rem; margin: 0.35rem 0; color: #cbd5e1; }
-    .obs-md blockquote { border-left: 3px solid #8b5cf6; background: rgba(139,92,246,0.08); padding: 0.5rem 0.8rem; border-radius: 0.5rem; margin: 0.5rem 0; color: #e2e8f0; }
-    .obs-wikilink { display: inline-flex; padding: 0.05rem 0.4rem; border-radius: 0.35rem; background: rgba(139,92,246,0.2); border: 1px solid rgba(167,139,250,0.45); color: #ddd6fe; font-weight: 600; cursor: pointer; }
     .obs-folder-item { color: #facc15 !important; }
     .obs-note-item { color: #60a5fa !important; }
     .drop-col-active { box-shadow: inset 0 0 0 2px #f0b956; }
-    .obs-expanded { position: fixed !important; inset: 0.75rem !important; z-index: 210 !important; max-width: none !important; height: calc(100vh - 1.5rem) !important; display: flex !important; flex-direction: column !important; }
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
   </style>
 </head>
 <body class="bg-obsidian-950 text-slate-100 font-sans antialiased overflow-x-hidden">
@@ -54,7 +48,7 @@
   <!-- Toast -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-[300] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <!-- Indicatore Globale di Caricamento / Sync Drive (dimensioni fisse anti-bug) -->
+  <!-- Indicatore Globale di Caricamento -->
   <div id="global-loading-bar" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[320] max-w-md w-[92%] bg-obsidian-900/95 border border-gold-400/70 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 backdrop-blur-md">
     <svg width="20" height="20" class="text-gold-400 animate-spin shrink-0" viewBox="0 0 24 24" fill="none" style="width:20px;height:20px;">
       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -66,27 +60,12 @@
     </div>
   </div>
 
-  <!-- Modal conferma -->
-  <div id="confirm-modal" class="fixed inset-0 z-[250] bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-6 max-w-md w-full shadow-2xl">
-      <h3 id="confirm-title" class="text-lg font-semibold text-gold-400 mb-2">Conferma</h3>
-      <p id="confirm-message" class="text-sm text-slate-300 mb-6"></p>
-      <div class="flex justify-end gap-3">
-        <button id="confirm-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm font-medium touch-btn">Annulla</button>
-        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-medium touch-btn">Conferma</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal prompt -->
+  <!-- Modal Prompt -->
   <div id="prompt-modal" class="fixed inset-0 z-[255] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
       <h3 id="prompt-title" class="text-lg font-semibold text-gold-400">Inserisci</h3>
       <p id="prompt-message" class="text-xs text-slate-400"></p>
       <input id="prompt-input" type="text" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100" />
-      <div id="prompt-select-wrap" class="hidden">
-        <select id="prompt-select" class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2.5 text-sm text-slate-100"></select>
-      </div>
       <div class="flex justify-end gap-3">
         <button id="prompt-cancel" class="px-4 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 text-sm touch-btn">Annulla</button>
         <button id="prompt-ok" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 text-sm font-bold touch-btn">Conferma</button>
@@ -94,21 +73,32 @@
     </div>
   </div>
 
-  <!-- Shell principale -->
+  <!-- Modal Descrizione Incantesimo -->
+  <div id="spell-modal" class="fixed inset-0 z-[260] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-obsidian-900 border border-mystic-500/50 rounded-2xl p-5 max-w-md w-full shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 id="spell-modal-title" class="text-base font-bold text-mystic-300">Incantesimo</h3>
+        <button id="spell-modal-close" class="w-8 h-8 rounded-lg bg-obsidian-800 text-slate-300">✕</button>
+      </div>
+      <div id="spell-modal-meta" class="text-[11px] text-gold-400 font-semibold"></div>
+      <p id="spell-modal-desc" class="text-xs text-slate-200 leading-relaxed whitespace-pre-line"></p>
+    </div>
+  </div>
+
   <div id="app-shell" class="min-h-screen flex flex-col lg:flex-row">
-    <!-- Header mobile -->
+    <!-- Header Mobile -->
     <header class="lg:hidden bg-obsidian-900 border-b border-obsidian-700 px-4 py-3 flex items-center justify-between sticky top-0 z-40">
       <div class="flex items-center gap-2.5">
         <div class="w-8 h-8 rounded-xl bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400 font-bold text-sm">DM</div>
         <div>
-          <h1 class="text-sm font-bold text-slate-100 leading-tight">Schermo DM</h1>
+          <h1 class="text-sm font-bold leading-tight">Schermo DM</h1>
           <p class="text-[10px] text-slate-400">Console Master</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="btn-sync-dm-mobile" class="px-2.5 py-1.5 rounded-xl bg-sky-600/25 border border-sky-500/40 text-sky-300 text-xs font-semibold touch-btn" title="Sincronizza Drive">🔄</button>
-        <button id="btn-cloud-push-mobile" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold touch-btn" title="Pubblica ai Giocatori">☁️</button>
-        <button id="btn-open-player-portal-mobile" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-slate-200 text-xs touch-btn" title="Portale Giocatori">📱</button>
+        <button id="btn-sync-dm-mobile" class="px-2.5 py-1.5 rounded-xl bg-sky-600/25 border border-sky-500/40 text-sky-300 text-xs font-semibold touch-btn">🔄</button>
+        <button id="btn-cloud-push-mobile" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold touch-btn">☁️</button>
+        <button id="btn-open-player-portal-mobile" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 border border-obsidian-600 text-slate-200 text-xs touch-btn">📱</button>
       </div>
     </header>
 
@@ -117,7 +107,7 @@
       <div class="p-5 border-b border-obsidian-700 flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-gold-500/20 to-mystic-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400 font-extrabold">DM</div>
         <div>
-          <h1 class="text-lg font-bold text-slate-100">Schermo DM</h1>
+          <h1 class="text-lg font-bold">Schermo DM</h1>
           <p class="text-xs text-gold-400 font-medium">Console Master</p>
         </div>
       </div>
@@ -135,6 +125,7 @@
       </nav>
       <div class="p-4 border-t border-obsidian-700 space-y-1.5 text-xs">
         <div class="flex justify-between"><span class="text-slate-400">Sync Drive DM</span><span id="sidebar-dm-sync-status" class="text-sky-400 font-medium">Avvio...</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">Archivio Locale</span><span class="text-emerald-400 font-medium">IndexedDB</span></div>
         <div class="flex justify-between"><span class="text-slate-400">Display 2° Schermo</span><span id="sidebar-player-status" class="text-slate-400">Chiuso</span></div>
       </div>
     </aside>
@@ -146,15 +137,14 @@
       <section id="tab-display" class="tab-panel fade-in space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-2xl font-bold text-slate-100">Console Display</h2>
-            <p class="text-sm text-slate-400">Proietta immagini e video sul 2° schermo. Tutti i media caricati vanno subito su Google Drive.</p>
+            <h2 class="text-2xl font-bold">Console Display</h2>
+            <p class="text-sm text-slate-400">Proietta immagini e video sul 2° schermo. Upload in background su Drive.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="btn-open-fullscreen-overlay" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-semibold text-xs touch-btn">Schermo Intero (Qui)</button>
             <button id="btn-open-player-window" class="px-3.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-gold-500/40 text-gold-400 font-semibold text-xs touch-btn">Apri 2° Schermo</button>
           </div>
         </div>
-
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
           <div class="xl:col-span-2 space-y-3">
             <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-3">
@@ -166,7 +156,6 @@
                 <span class="text-slate-600 text-sm">Seleziona un'immagine o un video qui sotto</span>
               </div>
             </div>
-            <!-- Carica & Scarica a blocchi sotto lo schermo -->
             <div class="flex flex-wrap items-center gap-2">
               <label class="px-3.5 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-slate-100 text-xs font-semibold cursor-pointer touch-btn flex items-center">
                 + Carica Immagini / Video
@@ -176,7 +165,6 @@
               <button id="btn-sync-videos-block" class="px-3.5 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-300 text-xs font-semibold touch-btn">↻ Scarica Video</button>
             </div>
           </div>
-
           <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2.5">
             <h3 class="text-sm font-semibold text-slate-200 mb-1">Controlli Rapidi</h3>
             <button id="btn-toggle-blackout" class="w-full py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-medium flex items-center justify-between touch-btn"><span>Mostra / Nero</span><span id="blackout-badge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">Visibile</span></button>
@@ -185,7 +173,6 @@
             <button id="btn-toggle-mute" class="w-full py-2.5 px-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 border border-obsidian-600 text-xs font-medium flex items-center justify-between touch-btn"><span>Audio Video</span><span id="video-mute-badge" class="px-2 py-0.5 rounded bg-obsidian-950 text-slate-400">MUTATO</span></button>
           </div>
         </div>
-
         <div class="space-y-3">
           <h3 class="text-sm font-semibold text-slate-200">Media salvati (<span id="display-count">0</span>)</h3>
           <div id="display-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3"></div>
@@ -196,8 +183,8 @@
       <section id="tab-audio" class="tab-panel hidden fade-in space-y-5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-2xl font-bold text-slate-100">Audio Mixer & Soundboard</h2>
-            <p class="text-sm text-slate-400">Canale principale, coda e 3 colonne di cataloghi trascinabili.</p>
+            <h2 class="text-2xl font-bold">Audio Mixer & Soundboard</h2>
+            <p class="text-sm text-slate-400">Canale principale, 5 canali secondari in attesa ed EQ avanzato (Bassi, Medi, Alti, Riverbero).</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="btn-audio-drive-sync" class="px-3.5 py-2 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-semibold touch-btn">↻ Scarica Musica (Drive)</button>
@@ -205,11 +192,12 @@
           </div>
         </div>
 
+        <!-- Canale Principale -->
         <div class="bg-gradient-to-br from-obsidian-900 to-obsidian-800 border border-obsidian-700 rounded-2xl p-5 space-y-4">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">Canale Principale</p>
-              <p id="active-bgm-title" class="text-base font-bold text-slate-100 truncate">Nessuna traccia in riproduzione</p>
+              <p id="active-bgm-title" class="text-base font-bold truncate">Nessuna traccia in riproduzione</p>
             </div>
             <div class="flex items-center gap-2">
               <button id="btn-bgm-loop" class="px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 font-semibold text-xs touch-btn">Loop: ON</button>
@@ -221,19 +209,24 @@
             <div><div class="flex justify-between text-xs mb-1"><span>Volume Principale</span><span id="bgm-vol-label" class="text-gold-400">80%</span></div><input id="bgm-master-volume" type="range" min="0" max="1" step="0.01" value="0.8" class="w-full" /></div>
             <div><div class="flex justify-between text-xs mb-1"><span>Crossfade</span><span id="crossfade-label" class="text-mystic-400">2.5s</span></div><input id="crossfade-duration" type="range" min="0" max="6" step="0.5" value="2.5" class="w-full" /></div>
           </div>
-        </div>
-
-        <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold">Coda di Riproduzione (<span id="audio-queue-count">0</span>)</h3>
-            <div class="flex items-center gap-3 text-xs">
-              <label class="flex items-center gap-1.5"><input id="toggle-auto-advance" type="checkbox" /> Auto-avanza</label>
-              <button id="btn-clear-queue" class="px-2.5 py-1 rounded bg-obsidian-800 text-slate-300">Svuota</button>
+          <details class="bg-obsidian-950/60 border border-obsidian-700/70 rounded-xl p-3">
+            <summary class="text-xs font-semibold text-gold-300 flex items-center justify-between"><span>⚙️ Avanzate Canale Principale (EQ & Riverbero)</span><span>▾</span></summary>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 text-xs">
+              <div><div class="flex justify-between mb-1"><span>Bassi</span><span id="main-eq-low-lbl">0 dB</span></div><input id="main-eq-low" type="range" min="-12" max="12" step="1" value="0" class="w-full" /></div>
+              <div><div class="flex justify-between mb-1"><span>Medi</span><span id="main-eq-mid-lbl">0 dB</span></div><input id="main-eq-mid" type="range" min="-12" max="12" step="1" value="0" class="w-full" /></div>
+              <div><div class="flex justify-between mb-1"><span>Alti</span><span id="main-eq-high-lbl">0 dB</span></div><input id="main-eq-high" type="range" min="-12" max="12" step="1" value="0" class="w-full" /></div>
+              <div><div class="flex justify-between mb-1"><span>Riverbero</span><span id="main-eq-rev-lbl">0%</span></div><input id="main-eq-rev" type="range" min="0" max="1" step="0.05" value="0" class="w-full" /></div>
             </div>
-          </div>
-          <div id="audio-queue-list" class="space-y-1.5"></div>
+          </details>
         </div>
 
+        <!-- 5 Canali Secondari -->
+        <div class="space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">5 Canali Secondari (In attesa / Sottofondo)</h3>
+          <div id="secondary-channels-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3"></div>
+        </div>
+
+        <!-- 3 Colonne Categorie -->
         <div id="audio-categories-container" class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start"></div>
       </section>
 
@@ -241,23 +234,40 @@
       <section id="tab-campaigns" class="tab-panel hidden fade-in space-y-5">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h2 id="active-campaign-heading" class="text-2xl font-bold text-slate-100">Campagne, PG & PNG</h2>
-            <p class="text-xs text-slate-400">PG (sinistra) e PNG (destra) partono chiusi e compatti ad ogni apertura.</p>
+            <h2 id="active-campaign-heading" class="text-2xl font-bold">Campagne, PG & PNG</h2>
+            <p class="text-xs text-slate-400">Salvataggio automatico su Google Drive ad ogni modifica (in background).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <select id="campaign-select" class="bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2 text-xs text-slate-100 min-w-[180px] touch-btn"></select>
+            <select id="campaign-select" class="bg-obsidian-900 border border-obsidian-700 rounded-xl px-3 py-2 text-xs text-slate-100 min-w-[170px] touch-btn"></select>
+            <select id="campaign-system-select" class="bg-obsidian-900 border border-gold-500/40 rounded-xl px-3 py-2 text-xs text-gold-300 touch-btn">
+              <option value="D&D 5e 2014">D&D 5e 2014</option>
+              <option value="Personalizzato">Altro Manuale</option>
+            </select>
             <button id="btn-new-campaign" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs touch-btn">+ Nuova Campagna</button>
           </div>
         </div>
         <div id="campaigns-container" class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start"></div>
+
+        <!-- Chat Diretta & Invio Oggetti ai Giocatori -->
+        <div class="bg-obsidian-900 border border-emerald-500/35 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-emerald-400">💬 Chat Diretta & Invio Oggetti ai Giocatori</h3>
+            <select id="dm-chat-target" class="bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-1.5 text-xs text-slate-100"></select>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input id="dm-chat-input" type="text" placeholder="Scrivi un messaggio segreto o annuncio..." class="flex-1 min-w-[200px] bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-xs" />
+            <button id="btn-dm-chat-send" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">Invia Messaggio</button>
+            <button id="btn-dm-send-item" class="px-4 py-2 rounded-xl bg-mystic-600 hover:bg-mystic-500 text-white text-xs font-bold touch-btn">🎁 Invia Oggetto</button>
+          </div>
+        </div>
       </section>
 
       <!-- 4. INFO GIOCATORI -->
       <section id="tab-library" class="tab-panel hidden fade-in space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="text-2xl font-bold text-slate-100">Info Giocatori</h2>
-            <p class="text-sm text-slate-400">Bacheca a due colonne: Private (Solo Master) e Pubbliche (Giocatori).</p>
+            <h2 class="text-2xl font-bold">Info Giocatori</h2>
+            <p class="text-sm text-slate-400">Trascina le schede tra Private (Solo Master) e Pubbliche (Giocatori).</p>
           </div>
           <button id="btn-new-info-card" class="px-4 py-2 rounded-xl bg-gold-500 hover:bg-gold-400 text-obsidian-950 font-bold text-xs touch-btn">+ Nuova Info (Privata)</button>
         </div>
@@ -277,8 +287,8 @@
       <section id="tab-obsidian" class="tab-panel hidden fade-in space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-2xl font-bold text-slate-100">Obsidian e Drive</h2>
-            <p class="text-xs text-slate-400">Trascina note (blu) e cartelle (gialle) dentro altre cartelle o sulla freccia ↑ per tirarle fuori.</p>
+            <h2 class="text-2xl font-bold">Obsidian e Drive</h2>
+            <p class="text-xs text-slate-400">Trascina note (blu) e cartelle (gialle) dentro altre cartelle, oppure usa ↑ su ogni voce per tirarla fuori.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <button id="btn-load-vault-folders" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold touch-btn">🔄 Sincronizza Obsidian</button>
@@ -287,13 +297,12 @@
             <button id="btn-new-obsidian-note" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold touch-btn">📄 + Nuova Nota</button>
           </div>
         </div>
-
         <div class="bg-obsidian-900 border border-obsidian-700 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[520px]">
           <div class="lg:col-span-4 xl:col-span-3 bg-obsidian-950/70 border-b lg:border-b-0 lg:border-r border-obsidian-800 p-3 flex flex-col gap-2">
             <div class="flex items-center gap-1.5">
               <button id="obs-nav-back" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs" title="Indietro">←</button>
               <button id="obs-nav-forward" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs" title="Avanti">→</button>
-              <button id="obs-nav-up" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs" title="Trascina qui per tirare fuori">↑</button>
+              <button id="obs-nav-up" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 border border-obsidian-700 text-xs" title="Cartella superiore / Trascina qui">↑</button>
               <span id="drive-current-path-label" class="text-[11px] font-mono text-slate-400 truncate ml-1">/Obsidian</span>
             </div>
             <input id="obs-file-search" type="text" placeholder="🔍 Cerca note e cartelle..." class="w-full bg-obsidian-900 border border-obsidian-700 rounded-xl px-2.5 py-2 text-xs text-slate-100" />
@@ -302,7 +311,6 @@
               <p class="text-xs text-slate-500 p-2">Premi "🔄 Sincronizza Obsidian" per caricare il Vault.</p>
             </div>
           </div>
-
           <div class="lg:col-span-8 xl:col-span-9 p-4 flex flex-col gap-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <input id="obsidian-note-name" type="text" placeholder="Nome nota (.md)" class="flex-1 min-w-[200px] bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-sm font-bold text-gold-300" />
@@ -343,40 +351,110 @@
     const uid = () => 'id_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
     const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-    // Indicatore globale di caricamento
+    const DND_ABILITIES = [
+      { key: 'for', label: 'FOR' }, { key: 'cos', label: 'COS' }, { key: 'des', label: 'DES' },
+      { key: 'int', label: 'INT' }, { key: 'sag', label: 'SAG' }, { key: 'car', label: 'CAR' }
+    ];
+    const DND_SKILLS = [
+      { key: 'acrobazia', label: 'Acrobazia', ab: 'des' }, { key: 'add_animali', label: 'Addestrare Animali', ab: 'sag' },
+      { key: 'arcano', label: 'Arcano', ab: 'int' }, { key: 'atletica', label: 'Atletica', ab: 'for' },
+      { key: 'furtivita', label: 'Furtività', ab: 'des' }, { key: 'indagare', label: 'Indagare', ab: 'int' },
+      { key: 'inganno', label: 'Inganno', ab: 'car' }, { key: 'intimidire', label: 'Intimidire', ab: 'car' },
+      { key: 'intrattenere', label: 'Intrattenere', ab: 'car' }, { key: 'intuizione', label: 'Intuizione', ab: 'sag' },
+      { key: 'medicina', label: 'Medicina', ab: 'sag' }, { key: 'natura', label: 'Natura', ab: 'int' },
+      { key: 'percezione', label: 'Percezione', ab: 'sag' }, { key: 'persuasione', label: 'Persuasione', ab: 'car' },
+      { key: 'rapidita', label: 'Rapidità di Mano', ab: 'des' }, { key: 'religione', label: 'Religione', ab: 'int' },
+      { key: 'sopravvivenza', label: 'Sopravvivenza', ab: 'sag' }, { key: 'storia', label: 'Storia', ab: 'int' }
+    ];
+    const SPELL_CATALOG = [
+      { lv: 0, name: 'Dardo di Fuoco', school: 'Invocazione', desc: 'Attacco a distanza con incantesimo (36m): 1d10 danni da fuoco (scala ai liv. 5, 11, 17).' },
+      { lv: 0, name: 'Luce', school: 'Invocazione', desc: 'Un oggetto tocco emette luce intensa in un raggio di 6m per 1 ora.' },
+      { lv: 0, name: 'Mano Magica', school: 'Evocazione', desc: 'Crea una mano spettrale entro 9m per manipolare oggetti fino a 5 kg.' },
+      { lv: 1, name: 'Cura Ferite', school: 'Invocazione', desc: 'Cura 1d8 + mod. incantatore PF alla creatura toccata.' },
+      { lv: 1, name: 'Dardo Incantato', school: 'Invocazione', desc: 'Tre dardi infallibili che infliggono 1d4+1 danni da forza ciascuno.' },
+      { lv: 1, name: 'Scudo', school: 'Abiurazione', desc: 'Reazione: +5 alla CA fino all\'inizio del tuo turno successivo.' },
+      { lv: 2, name: 'Passo Velato', school: 'Evocazione', desc: 'Azione bonus: ti teletrasporti fino a 9m in uno spazio libero visibile.' },
+      { lv: 2, name: 'Invisibilità', school: 'Illusione', desc: 'Una creatura toccata diventa invisibile fino a 1 ora (concentrazione).' },
+      { lv: 3, name: 'Palla di Fuoco', school: 'Invocazione', desc: 'Esplosione in raggio 6m entro 45m: 8d6 danni da fuoco (TS Destrezza dimezza).' },
+      { lv: 3, name: 'Controincantesimo', school: 'Abiurazione', desc: 'Reazione: interrompe un incantesimo di liv. 3 o inferiore entro 18m.' }
+    ];
+    const dndMod = (v) => Math.floor(((Number(v) || 10) - 10) / 2);
+    const fmtMod = (n) => (n >= 0 ? '+' + n : '' + n);
+
+    function ensureDnd(pc) {
+      if (!pc.dnd) pc.dnd = {};
+      const d = pc.dnd;
+      d.abilities = { for: 10, cos: 10, des: 10, int: 10, sag: 10, car: 10, ...(d.abilities || {}) };
+      if (d.hpCurrent === undefined) d.hpCurrent = 10;
+      if (d.hpMax === undefined) d.hpMax = 10;
+      if (d.hpTemp === undefined) d.hpTemp = 0;
+      if (d.ac === undefined) d.ac = 10;
+      if (d.prof === undefined) d.prof = 2;
+      if (!d.speed) d.speed = '9m';
+      if (!d.saves) d.saves = {};
+      if (!d.skills) d.skills = {};
+      if (!Array.isArray(d.customSkills)) d.customSkills = [];
+      if (!Array.isArray(d.customStats)) d.customStats = [];
+      if (!Array.isArray(d.actions)) d.actions = [{ name: '', atk: '', dmg: '', notes: '' }, { name: '', atk: '', dmg: '', notes: '' }, { name: '', atk: '', dmg: '', notes: '' }];
+      if (!d.magic) d.magic = { enabled: false, ability: 'int', slots: {}, spells: [] };
+      if (!Array.isArray(pc.inventory)) pc.inventory = [];
+      if (typeof pc.secrets !== 'string') pc.secrets = '';
+      if (typeof pc.notes !== 'string') pc.notes = '';
+      return d;
+    }
+
+    // Loading & Toast
     let activeLoadingTasks = 0;
-    function setLoading(show, title = 'Sincronizzazione con Google Drive...', detail = '') {
+    // Mantiene in memoria quali schede e sotto-sezioni sono aperte così i re-render non le richiudono mai
+    const openUiState = new Set();
+    function toggleUiKey(key, isOpen) {
+      if (isOpen) openUiState.add(key);
+      else openUiState.delete(key);
+    }
+    let npcSearchQuery = '';
+    let spellSearchQuery = '';
+    let spellSearchLevel = 'all';
+    function setLoading(show, title = 'Sincronizzazione Drive...', detail = '') {
       const bar = document.getElementById('global-loading-bar');
-      const tEl = document.getElementById('global-loading-title');
-      const dEl = document.getElementById('global-loading-detail');
       if (!bar) return;
       if (show) {
         activeLoadingTasks++;
-        if (tEl) tEl.textContent = title;
-        if (dEl) dEl.textContent = detail || 'Operazione in corso...';
+        document.getElementById('global-loading-title').textContent = title;
+        document.getElementById('global-loading-detail').textContent = detail || 'Attendere...';
         bar.classList.remove('hidden');
       } else {
         activeLoadingTasks = Math.max(0, activeLoadingTasks - 1);
         if (activeLoadingTasks === 0) bar.classList.add('hidden');
       }
     }
-
     function showToast(msg, type = 'info') {
       const c = document.getElementById('toast-container');
-      if (!c) return;
-      const cls = { info:'border-obsidian-600 text-slate-100', success:'border-emerald-500/50 text-emerald-300', warn:'border-gold-500/50 text-gold-400', error:'border-red-500/50 text-red-300' }[type] || 'border-obsidian-600 text-slate-100';
+      const cls = { info:'border-obsidian-600 text-slate-100', success:'border-emerald-500/50 text-emerald-300', warn:'border-gold-500/50 text-gold-400', error:'border-red-500/50 text-red-300' }[type] || '';
       const el = document.createElement('div');
       el.className = `pointer-events-auto border bg-obsidian-900 rounded-xl px-4 py-2.5 text-xs shadow-2xl fade-in ${cls}`;
       el.textContent = msg;
       c.appendChild(el);
       setTimeout(() => el.remove(), 3000);
     }
+    function showPrompt(title, message, defVal = '') {
+      return new Promise(resolve => {
+        const m = document.getElementById('prompt-modal'), inp = document.getElementById('prompt-input');
+        document.getElementById('prompt-title').textContent = title;
+        document.getElementById('prompt-message').textContent = message;
+        inp.value = defVal;
+        m.classList.remove('hidden'); m.classList.add('flex');
+        inp.focus();
+        const done = (v) => { m.classList.add('hidden'); m.classList.remove('flex'); resolve(v); };
+        document.getElementById('prompt-ok').onclick = () => done(inp.value.trim() || null);
+        document.getElementById('prompt-cancel').onclick = () => done(null);
+      });
+    }
 
     // IndexedDB
     let db = null;
     const openDB = () => new Promise((res, rej) => {
       const r = indexedDB.open('GrimorioDM_DB', 1);
-      r.onupgradeneeded = (e) => {
+      r.onupgradeneeded = e => {
         const d = e.target.result;
         if (!d.objectStoreNames.contains('displayMedia')) d.createObjectStore('displayMedia', { keyPath: 'id' });
         if (!d.objectStoreNames.contains('audioFiles')) d.createObjectStore('audioFiles', { keyPath: 'id' });
@@ -387,25 +465,81 @@
     const dbPut = (s, v) => new Promise((res, rej) => { const tx = db.transaction(s,'readwrite'); tx.objectStore(s).put(v); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
     const dbGetAll = (s) => new Promise((res, rej) => { const tx = db.transaction(s,'readonly'); const r = tx.objectStore(s).getAll(); r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error); });
     const dbGet = (s, id) => new Promise((res, rej) => { const tx = db.transaction(s,'readonly'); const r = tx.objectStore(s).get(id); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const dbDelete = (s, id) => new Promise((res, rej) => { const tx = db.transaction(s,'readwrite'); tx.objectStore(s).delete(id); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
+    const blobToBase64 = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]||''); r.onerror = rej; r.readAsDataURL(b); });
+    const base64ToBlob = (b64, mime) => { const raw = atob(b64), a = new Uint8Array(raw.length); for (let i=0;i<raw.length;i++) a[i]=raw.charCodeAt(i); return new Blob([a], { type: mime||'application/octet-stream' }); };
 
-    const blobToBase64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = rej; r.readAsDataURL(blob); });
-    const base64ToBlob = (b64, mime) => { const raw = atob(b64), bytes = new Uint8Array(raw.length); for (let i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i); return new Blob([bytes], { type: mime || 'application/octet-stream' }); };
-
-    // Stato Drive-First
+    // Stato & Auto-save in background su Drive
     let appState = JSON.parse(localStorage.getItem('grimorio_dm_state') || 'null') || {
-      campaigns: [], activeCampaignId: '', infoBoard: [], audioQueue: [],
+      campaigns: [], activeCampaignId: '', infoBoard: [],
       audioColumnNames: ['Musica & Atmosfere', 'Effetti & Azioni', 'Altri Cataloghi'],
       audioCategories: [
         { id: 'cat_taverna', name: 'Taverna & Città', mode: 'bgm', column: 0, open: false, tracks: [] },
         { id: 'cat_combat', name: 'Combattimento', mode: 'bgm', column: 1, open: false, tracks: [] },
         { id: 'cat_sfx', name: 'Effetti Rapidi', mode: 'sfx', column: 2, open: false, tracks: [] }
       ],
+      secondaryChannels: Array.from({ length: 5 }, (_, i) => ({ id: 'sec_' + i, name: 'Canale ' + (i+1), trackId: '', trackName: '', volume: 0.5, fade: 0, eq: { low: 0, mid: 0, high: 0, rev: 0 } })),
       obsidianVault: { folders: [], keywords: [], fileIndex: {}, rootId: '', rootPath: 'Obsidian' }
     };
     const saveState = () => localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
 
-    // Navigazione
+    let autoSaveTimer = null;
+    async function pushMasterState() {
+      const st = document.getElementById('sidebar-dm-sync-status');
+      if (st) { st.textContent = 'Salvataggio...'; st.className = 'text-gold-400 font-medium'; }
+      try {
+        const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveMasterState', state: appState }) });
+        const d = await res.json();
+        if (d.ok && st) { st.textContent = 'Allineato'; st.className = 'text-emerald-400 font-medium'; }
+      } catch (_) {
+        if (st) { st.textContent = 'Offline'; st.className = 'text-amber-400 font-medium'; }
+      }
+    }
+    function scheduleAutoSave() {
+      saveState();
+      const st = document.getElementById('sidebar-dm-sync-status');
+      if (st) { st.textContent = 'In coda...'; st.className = 'text-gold-400 font-medium'; }
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(pushMasterState, 1200);
+    }
+
+    async function pullMasterState() {
+      setLoading(true, 'Sincronizzazione Campagne...', 'Download da Google Drive...');
+      const st = document.getElementById('sidebar-dm-sync-status');
+      try {
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=getMasterState&_=${Date.now()}`, { cache: 'no-store' });
+        const d = await res.json();
+        if (d.ok && d.exists && d.state) {
+          appState = { ...appState, ...d.state };
+          saveState();
+          if (st) { st.textContent = 'Allineato'; st.className = 'text-emerald-400 font-medium'; }
+          renderCampaigns(); renderInfoBoard(); renderAudioCategories(); renderSecondaryChannels();
+        }
+      } catch (_) {
+        if (st) { st.textContent = 'Offline'; st.className = 'text-amber-400'; }
+      } finally { setLoading(false); }
+    }
+    document.getElementById('btn-sync-dm-desktop').onclick = pullMasterState;
+    document.getElementById('btn-sync-dm-mobile').onclick = pullMasterState;
+
+    // Pubblica Snapshot Giocatori
+    async function publishPlayers() {
+      setLoading(true, 'Aggiornamento App Giocatori...', 'Invio su Drive...');
+      try {
+        const payload = {
+          campaigns: (appState.campaigns||[]).map(c => ({ id: c.id, name: c.name, system: c.system, pcs: (c.pcs||[]).map(p => ({ id: p.id, name: p.name, role: p.role, dnd: p.dnd, notes: p.notes, inventory: p.inventory })) })),
+          publicInfo: (appState.infoBoard||[]).filter(i => i.visibility === 'public')
+        };
+        await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerSnapshot', payload }) });
+        showToast('App Giocatori aggiornata!', 'success');
+      } catch (e) { showToast(e.message, 'error'); } finally { setLoading(false); }
+    }
+    document.getElementById('btn-cloud-push-desktop').onclick = publishPlayers;
+    document.getElementById('btn-cloud-push-mobile').onclick = publishPlayers;
+    const openPortal = () => { const u = new URL(location.href); u.search = '?giocatore=1'; window.open(u.toString(), '_blank'); };
+    document.getElementById('btn-open-player-portal-preview').onclick = openPortal;
+    document.getElementById('btn-open-player-portal-mobile').onclick = openPortal;
+
+    // Navigazione Tab
     function switchTab(tab) {
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       document.getElementById('tab-' + tab)?.classList.remove('hidden');
@@ -422,30 +556,48 @@
     }
     document.querySelectorAll('.nav-btn,.mobile-nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
 
-    // Sync stato gestionale DM con Drive (all'avvio)
-    async function pullMasterState() {
-      setLoading(true, 'Sincronizzazione Campagne...', 'Download dati da Google Drive...');
-      const st = document.getElementById('sidebar-dm-sync-status');
-      try {
-        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=getMasterState&_=${Date.now()}`, { cache: 'no-store' });
-        const d = await res.json();
-        if (d.ok && d.exists && d.state) {
-          appState = { ...appState, ...d.state };
-          saveState();
-          if (st) { st.textContent = 'Allineato'; st.className = 'text-emerald-400 font-medium'; }
-          renderCampaigns(); renderInfoBoard(); renderAudioCategories();
-        }
-      } catch (e) {
-        if (st) { st.textContent = 'Offline'; st.className = 'text-amber-400'; }
-      } finally {
-        setLoading(false);
-      }
-    }
-    document.getElementById('btn-sync-dm-desktop').onclick = pullMasterState;
-    document.getElementById('btn-sync-dm-mobile').onclick = pullMasterState;
-
-    // Display media (caricamento immediato su Drive + download a blocchi)
+    // Console Display
     const dState = { mediaId: null, mediaName: '', mediaType: '', blackout: false, paused: false, loop: true, muted: true };
+    let playerWin = null;
+    function updateDisplayUI() {
+      const ind = document.getElementById('live-indicator');
+      if (ind) ind.className = dState.mediaId && !dState.blackout ? 'w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-slate-600';
+      document.getElementById('current-media-label').textContent = dState.blackout ? 'Schermo nero' : (dState.mediaName || 'Schermo nero');
+      document.getElementById('blackout-badge').textContent = dState.blackout ? 'Nero' : 'Visibile';
+      document.getElementById('video-loop-badge').textContent = dState.loop ? 'ON' : 'OFF';
+      document.getElementById('video-mute-badge').textContent = dState.muted ? 'MUTATO' : 'ATTIVO';
+      document.getElementById('video-play-badge').textContent = dState.paused ? 'Pausa' : (dState.mediaId ? 'Play' : '—');
+    }
+    async function renderDisplayGrid() {
+      const items = await dbGetAll('displayMedia');
+      document.getElementById('display-count').textContent = items.length;
+      const g = document.getElementById('display-grid');
+      if (!items.length) { g.innerHTML = '<p class="col-span-full text-xs text-slate-500">Nessun media in locale. Caricali o premi Scarica Immagini / Video.</p>'; return; }
+      g.innerHTML = items.map(it => {
+        const u = URL.createObjectURL(it.blob);
+        return `<div data-m="${it.id}" class="bg-obsidian-900 border ${dState.mediaId===it.id?'border-red-500':'border-obsidian-700'} hover:border-gold-400 rounded-xl overflow-hidden cursor-pointer">
+          ${(it.type||'').startsWith('video') ? `<video src="${u}" muted class="w-full h-24 object-cover bg-black"></video>` : `<img src="${u}" class="w-full h-24 object-cover bg-black" />`}
+          <div class="p-2 text-xs truncate">${esc(it.name)}</div>
+        </div>`;
+      }).join('');
+      g.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
+        const it = items.find(x => x.id === el.dataset.m); if (!it) return;
+        dState.mediaId = it.id; dState.mediaName = it.name; dState.mediaType = it.type || ''; dState.blackout = false;
+        const u = URL.createObjectURL(it.blob);
+        const html = dState.mediaType.startsWith('video') ? `<video src="${u}" autoplay ${dState.loop?'loop':''} ${dState.muted?'muted':''} class="w-full h-full object-contain"></video>` : `<img src="${u}" class="w-full h-full object-contain" />`;
+        document.getElementById('master-preview-box').innerHTML = html;
+        document.getElementById('overlay-media-layer').innerHTML = html;
+        updateDisplayUI(); renderDisplayGrid();
+      });
+    }
+    document.getElementById('btn-toggle-blackout').onclick = () => { dState.blackout = !dState.blackout; document.getElementById('overlay-blackout').style.opacity = dState.blackout ? '1' : '0'; updateDisplayUI(); };
+    document.getElementById('btn-toggle-loop').onclick = () => { dState.loop = !dState.loop; updateDisplayUI(); };
+    document.getElementById('btn-toggle-mute').onclick = () => { dState.muted = !dState.muted; updateDisplayUI(); };
+    document.getElementById('btn-toggle-play').onclick = () => { dState.paused = !dState.paused; updateDisplayUI(); };
+    document.getElementById('btn-open-fullscreen-overlay').onclick = () => document.getElementById('fullscreen-overlay-screen').classList.remove('hidden');
+    document.getElementById('btn-close-fullscreen-overlay').onclick = () => document.getElementById('fullscreen-overlay-screen').classList.add('hidden');
+    document.getElementById('btn-open-player-window').onclick = () => { const u = new URL(location.href); u.search = '?player=1'; playerWin = window.open(u.toString(), 'DM_Player', 'width=1280,height=720'); document.getElementById('sidebar-player-status').textContent = playerWin ? 'Collegato' : 'Bloccato'; };
+
     async function syncDriveMedia(kind, filterType = 'all') {
       const store = kind === 'audio' ? 'audioFiles' : 'displayMedia';
       const label = kind === 'audio' ? 'Musica' : (filterType === 'image' ? 'Immagini' : (filterType === 'video' ? 'Video' : 'Media'));
@@ -458,9 +610,8 @@
         const have = new Set(local.filter(x => x.driveFileId).map(x => x.driveFileId));
         let downloaded = 0;
         for (let i = 0; i < files.length; i++) {
-          const rf = files[i];
-          if (have.has(rf.driveFileId)) continue;
-          setLoading(true, `Download ${label} (${i + 1}/${files.length})`, rf.name);
+          const rf = files[i]; if (have.has(rf.driveFileId)) continue;
+          setLoading(true, `Download ${label} (${i+1}/${files.length})`, rf.name);
           const r2 = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=downloadMedia&fileId=${encodeURIComponent(rf.driveFileId)}`);
           const d2 = await r2.json();
           if (d2.ok && d2.base64) {
@@ -471,144 +622,456 @@
           setLoading(false);
         }
         if (kind === 'display') renderDisplayGrid(); else renderAudioCategories();
-        showToast(`${label}: ${downloaded} file scaricati da Drive.`, 'success');
-      } catch (e) {
-        showToast(`Errore sync ${label}: ${e.message}`, 'error');
-      } finally {
-        setLoading(false);
-      }
+        showToast(`${label}: ${downloaded} file scaricati.`, 'success');
+      } catch (e) { showToast(`Errore sync ${label}: ${e.message}`, 'error'); } finally { setLoading(false); }
     }
     document.getElementById('btn-sync-images-block').onclick = () => syncDriveMedia('display', 'image');
     document.getElementById('btn-sync-videos-block').onclick = () => syncDriveMedia('display', 'video');
     document.getElementById('btn-audio-drive-sync').onclick = () => syncDriveMedia('audio', 'all');
-    document.getElementById('btn-sync-obsidian-media').onclick = async () => { await syncDriveMedia('audio', 'all'); await syncDriveMedia('display', 'all'); };
+    document.getElementById('btn-sync-obsidian-media').onclick = async () => { await syncDriveMedia('audio','all'); await syncDriveMedia('display','all'); };
 
     document.getElementById('display-file-input').onchange = async (e) => {
       const files = Array.from(e.target.files || []);
-      for (let i = 0; i < files.length; i++) {
-        const f = files[i], id = uid();
-        setLoading(true, `Caricamento su Drive (${i + 1}/${files.length})`, f.name);
-        try {
-          const base64 = await blobToBase64(f);
-          const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'uploadMedia', kind: 'display', mediaId: id, name: f.name, mime: f.type, base64 }) });
-          const d = await res.json();
-          await dbPut('displayMedia', { id, name: f.name, type: f.type, size: f.size, blob: f, driveFileId: d.driveFileId });
-        } finally { setLoading(false); }
+      for (const f of files) {
+        const id = uid();
+        await dbPut('displayMedia', { id, name: f.name, type: f.type, size: f.size, blob: f });
+        blobToBase64(f).then(base64 => fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'uploadMedia', kind: 'display', mediaId: id, name: f.name, mime: f.type, base64 }) })).catch(() => {});
       }
-      e.target.value = ''; renderDisplayGrid(); showToast('Caricamento su Drive completato!', 'success');
+      e.target.value = ''; renderDisplayGrid(); showToast('Aggiunti subito in locale (upload Drive in background).', 'success');
     };
 
-    async function renderDisplayGrid() {
-      const items = await dbGetAll('displayMedia');
-      document.getElementById('display-count').textContent = items.length;
-      const g = document.getElementById('display-grid');
-      if (!items.length) { g.innerHTML = '<p class="col-span-full text-xs text-slate-500">Nessun media in locale. Caricali o premi Scarica Immagini / Video.</p>'; return; }
-      g.innerHTML = items.map(it => {
-        const u = URL.createObjectURL(it.blob);
-        return `<div data-m="${it.id}" class="bg-obsidian-900 border border-obsidian-700 hover:border-gold-400 rounded-xl overflow-hidden cursor-pointer">
-          ${(it.type||'').startsWith('video') ? `<video src="${u}" muted class="w-full h-24 object-cover bg-black"></video>` : `<img src="${u}" class="w-full h-24 object-cover bg-black" />`}
-          <div class="p-2 text-xs truncate">${esc(it.name)}</div>
-        </div>`;
-      }).join('');
-      g.querySelectorAll('[data-m]').forEach(el => el.onclick = () => {
-        const it = items.find(x => x.id === el.dataset.m); if (!it) return;
-        dState.mediaId = it.id; dState.mediaName = it.name; dState.mediaType = it.type || '';
-        document.getElementById('current-media-label').textContent = it.name;
-        const box = document.getElementById('master-preview-box');
-        const u = URL.createObjectURL(it.blob);
-        box.innerHTML = dState.mediaType.startsWith('video') ? `<video src="${u}" autoplay loop muted class="w-full h-full object-contain"></video>` : `<img src="${u}" class="w-full h-full object-contain" />`;
-      });
+    // Audio Mixer
+    let mainAudio = new Audio(); mainAudio.loop = true; mainAudio.volume = 0.8;
+    let mainVol = 0.8, mainFade = 2.5, audioCtx = null, mainEqNodes = null;
+    function ensureAudioEq() {
+      if (audioCtx) return;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = audioCtx.createMediaElementSource(mainAudio);
+      const low = audioCtx.createBiquadFilter(); low.type = 'lowshelf'; low.frequency.value = 250;
+      const mid = audioCtx.createBiquadFilter(); mid.type = 'peaking'; mid.frequency.value = 1000;
+      const high = audioCtx.createBiquadFilter(); high.type = 'highshelf'; high.frequency.value = 4000;
+      src.connect(low); low.connect(mid); mid.connect(high); high.connect(audioCtx.destination);
+      mainEqNodes = { low, mid, high };
+    }
+    document.getElementById('bgm-master-volume').oninput = e => { mainVol = parseFloat(e.target.value); mainAudio.volume = mainVol; document.getElementById('bgm-vol-label').textContent = Math.round(mainVol*100)+'%'; };
+    document.getElementById('crossfade-duration').oninput = e => { mainFade = parseFloat(e.target.value); document.getElementById('crossfade-label').textContent = mainFade.toFixed(1)+'s'; };
+    document.getElementById('btn-bgm-loop').onclick = () => { mainAudio.loop = !mainAudio.loop; document.getElementById('btn-bgm-loop').textContent = mainAudio.loop ? 'Loop: ON' : 'Loop: OFF'; };
+    document.getElementById('btn-bgm-playpause').onclick = () => { if (mainAudio.paused) mainAudio.play().catch(()=>{}); else mainAudio.pause(); };
+    document.getElementById('btn-bgm-stop').onclick = () => { mainAudio.pause(); mainAudio.currentTime = 0; };
+    ['low','mid','high'].forEach(k => {
+      document.getElementById('main-eq-'+k).oninput = e => {
+        const v = parseFloat(e.target.value);
+        document.getElementById('main-eq-'+k+'-lbl').textContent = v + ' dB';
+        if (mainEqNodes) mainEqNodes[k].gain.value = v;
+      };
+    });
+    document.getElementById('main-eq-rev').oninput = e => { document.getElementById('main-eq-rev-lbl').textContent = Math.round(parseFloat(e.target.value)*100) + '%'; };
+
+    async function playMainTrack(trackId, trackName) {
+      const rec = await dbGet('audioFiles', trackId);
+      if (!rec) return showToast('Traccia non presente in locale.', 'warn');
+      ensureAudioEq();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      mainAudio.src = URL.createObjectURL(rec.blob);
+      mainAudio.volume = mainVol;
+      mainAudio.play().catch(()=>{});
+      document.getElementById('active-bgm-title').textContent = trackName;
     }
 
-    // Audio 3 colonne (chiuse di default)
+    function renderSecondaryChannels() {
+      const c = document.getElementById('secondary-channels-container');
+      c.innerHTML = (appState.secondaryChannels||[]).map((ch, idx) => `
+        <div class="bg-obsidian-900 border border-obsidian-700 rounded-xl p-3 space-y-2 text-xs">
+          <div class="font-bold text-gold-300 truncate">${esc(ch.name)}</div>
+          <div class="text-[11px] text-slate-400 truncate">${esc(ch.trackName || 'Nessuna traccia')}</div>
+          <div class="flex gap-1">
+            <button data-sec-main="${idx}" class="flex-1 py-1 rounded bg-gold-500/20 text-gold-300 font-semibold">Vai Princ.</button>
+            <button data-sec-bg="${idx}" class="flex-1 py-1 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Sottofondo</button>
+          </div>
+          <div><div class="flex justify-between text-[10px]"><span>Vol</span><span>${Math.round(ch.volume*100)}%</span></div><input data-sec-vol="${idx}" type="range" min="0" max="1" step="0.05" value="${ch.volume}" class="w-full" /></div>
+          <div><div class="flex justify-between text-[10px]"><span>Fade</span><span>${ch.fade}s</span></div><input data-sec-fade="${idx}" type="range" min="0" max="6" step="0.5" value="${ch.fade}" class="w-full" /></div>
+        </div>`).join('');
+      c.querySelectorAll('[data-sec-vol]').forEach(el => el.oninput = () => { appState.secondaryChannels[+el.dataset.secVol].volume = parseFloat(el.value); scheduleAutoSave(); renderSecondaryChannels(); });
+      c.querySelectorAll('[data-sec-fade]').forEach(el => el.oninput = () => { appState.secondaryChannels[+el.dataset.secFade].fade = parseFloat(el.value); scheduleAutoSave(); renderSecondaryChannels(); });
+      c.querySelectorAll('[data-sec-main]').forEach(el => el.onclick = () => { const ch = appState.secondaryChannels[+el.dataset.secMain]; if (ch.trackId) playMainTrack(ch.trackId, ch.trackName); });
+    }
+
+    document.getElementById('btn-add-audio-cat').onclick = async () => {
+      const name = await showPrompt('Nuova Categoria', 'Nome della categoria audio:');
+      if (!name) return;
+      appState.audioCategories.push({ id: uid(), name, mode: 'bgm', column: 0, open: true, tracks: [] });
+      scheduleAutoSave(); renderAudioCategories();
+    };
+
     function renderAudioCategories() {
       const c = document.getElementById('audio-categories-container');
       c.innerHTML = [0,1,2].map(col => `
-        <div class="bg-obsidian-950/40 border border-obsidian-700 rounded-2xl p-3 space-y-2">
-          <div class="text-xs font-bold text-gold-300 border-b border-obsidian-700 pb-1.5">${esc(appState.audioColumnNames[col] || 'Colonna ' + (col+1))}</div>
+        <div data-audio-col="${col}" class="bg-obsidian-950/40 border border-obsidian-700 rounded-2xl p-3 space-y-2.5 min-h-[120px] transition">
+          <input data-col-name="${col}" value="${esc(appState.audioColumnNames[col] || 'Colonna '+(col+1))}" class="w-full bg-transparent text-xs font-bold text-gold-300 border-b border-obsidian-700 pb-1.5 focus:outline-none" />
           ${appState.audioCategories.filter(x => (x.column||0) === col).map(cat => `
-            <div class="bg-obsidian-900 border border-obsidian-700 rounded-xl p-2.5 text-xs flex justify-between items-center">
-              <span class="font-semibold">${esc(cat.name)}</span>
-              <span class="text-slate-500">${(cat.tracks||[]).length} tracce</span>
-            </div>`).join('') || '<p class="text-[11px] text-slate-500">Vuota</p>'}
+            <div draggable="true" data-drag-cat="${cat.id}" class="bg-obsidian-900 border border-obsidian-700 rounded-xl p-2.5 space-y-2 text-xs cursor-grab active:cursor-grabbing">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-slate-500 select-none" title="Trascina categoria">⠿</span>
+                <button data-cat-toggle="${cat.id}" class="font-semibold text-left truncate flex-1">${esc(cat.name)} (${(cat.tracks||[]).length})</button>
+                <button data-cat-rename="${cat.id}" class="px-1 text-slate-400">✏️</button>
+                <label class="px-2 py-0.5 rounded bg-obsidian-800 border border-obsidian-700 text-[10px] cursor-pointer">+ Audio<input data-cat-up="${cat.id}" type="file" accept="audio/*" multiple class="hidden" /></label>
+              </div>
+              <div class="${cat.open ? 'space-y-1 min-h-[24px]' : 'hidden'}">
+                ${(cat.tracks||[]).map((t, i) => `
+                  <div draggable="true" data-drag-track="${cat.id}|${i}" class="flex items-center gap-1 bg-obsidian-950 border border-obsidian-800 rounded-lg px-2 py-1 cursor-grab">
+                    <button data-play="${t.id}|${esc(t.name)}" class="flex-1 text-left truncate">♪ ${esc(t.name)}</button>
+                    <button data-tr-ren="${cat.id}|${i}" class="text-[10px] text-slate-400">✏️</button>
+                    <button data-tr-sec="${t.id}|${esc(t.name)}" class="text-[10px] text-gold-400" title="Invia a canale secondario">→</button>
+                  </div>`).join('')}
+              </div>
+            </div>`).join('')}
         </div>`).join('');
+
+      c.querySelectorAll('[data-col-name]').forEach(inp => inp.onchange = () => { appState.audioColumnNames[+inp.dataset.colName] = inp.value; scheduleAutoSave(); });
+      c.querySelectorAll('[data-cat-toggle]').forEach(b => b.onclick = () => { const cat = appState.audioCategories.find(x => x.id === b.dataset.catToggle); if (cat) { cat.open = !cat.open; renderAudioCategories(); } });
+      c.querySelectorAll('[data-cat-rename]').forEach(b => b.onclick = async () => { const cat = appState.audioCategories.find(x => x.id === b.dataset.catRename); const n = cat && await showPrompt('Rinomina Categoria', 'Nuovo nome:', cat.name); if (n) { cat.name = n; scheduleAutoSave(); renderAudioCategories(); } });
+      c.querySelectorAll('[data-cat-up]').forEach(inp => inp.onchange = async e => {
+        const cat = appState.audioCategories.find(x => x.id === inp.dataset.catUp); if (!cat) return;
+        for (const f of Array.from(e.target.files || [])) {
+          const id = uid();
+          await dbPut('audioFiles', { id, name: f.name, type: f.type, size: f.size, blob: f });
+          cat.tracks.push({ id, name: f.name.replace(/\.[^.]+$/, '') });
+          blobToBase64(f).then(base64 => fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'uploadMedia', kind: 'audio', mediaId: id, name: f.name, mime: f.type, base64 }) })).catch(() => {});
+        }
+        cat.open = true; scheduleAutoSave(); renderAudioCategories(); showToast('Tracce aggiunte (upload Drive in background).', 'success');
+      });
+      c.querySelectorAll('[data-play]').forEach(b => b.onclick = () => { const [id, name] = b.dataset.play.split('|'); playMainTrack(id, name); });
+      c.querySelectorAll('[data-tr-ren]').forEach(b => b.onclick = async () => { const [cid, idx] = b.dataset.trRen.split('|'); const cat = appState.audioCategories.find(x => x.id === cid); const tr = cat?.tracks[+idx]; const n = tr && await showPrompt('Rinomina Traccia', 'Nuovo nome:', tr.name); if (n) { tr.name = n; scheduleAutoSave(); renderAudioCategories(); } });
+      c.querySelectorAll('[data-tr-sec]').forEach(b => b.onclick = () => {
+        const [id, name] = b.dataset.trSec.split('|');
+        const empty = appState.secondaryChannels.find(x => !x.trackId) || appState.secondaryChannels[0];
+        empty.trackId = id; empty.trackName = name; scheduleAutoSave(); renderSecondaryChannels(); showToast(`"${name}" inviata a ${empty.name}`, 'info');
+      });
+
+      // Drag & Drop categorie tra colonne
+      c.querySelectorAll('[data-drag-cat]').forEach(card => {
+        card.ondragstart = e => { if (e.target.closest('[data-drag-track]')) return; e.dataTransfer.setData('text/plain', 'cat:' + card.dataset.dragCat); };
+        card.ondragover = e => { e.preventDefault(); card.classList.add('ring-2', 'ring-gold-400'); };
+        card.ondragleave = () => card.classList.remove('ring-2', 'ring-gold-400');
+        card.ondrop = e => {
+          e.preventDefault(); e.stopPropagation(); card.classList.remove('ring-2', 'ring-gold-400');
+          const raw = e.dataTransfer.getData('text/plain');
+          const targetCat = appState.audioCategories.find(x => x.id === card.dataset.dragCat);
+          if (!targetCat) return;
+          if (raw.startsWith('track:')) {
+            const [, srcId, srcIdx] = raw.split(':');
+            const srcCat = appState.audioCategories.find(x => x.id === srcId);
+            if (!srcCat) return;
+            const [tr] = srcCat.tracks.splice(+srcIdx, 1);
+            if (tr) { targetCat.tracks.push(tr); targetCat.open = true; scheduleAutoSave(); renderAudioCategories(); }
+          } else if (raw.startsWith('cat:')) {
+            const srcCatId = raw.slice(4);
+            if (srcCatId === targetCat.id) return;
+            const srcIdx = appState.audioCategories.findIndex(x => x.id === srcCatId);
+            if (srcIdx < 0) return;
+            const [moved] = appState.audioCategories.splice(srcIdx, 1);
+            moved.column = targetCat.column || 0;
+            const tgtIdx = appState.audioCategories.findIndex(x => x.id === targetCat.id);
+            appState.audioCategories.splice(tgtIdx, 0, moved);
+            scheduleAutoSave(); renderAudioCategories();
+          }
+        };
+      });
+      c.querySelectorAll('[data-drag-track]').forEach(row => {
+        row.ondragstart = e => { e.stopPropagation(); const [cid, idx] = row.dataset.dragTrack.split('|'); e.dataTransfer.setData('text/plain', `track:${cid}:${idx}`); };
+      });
+      c.querySelectorAll('[data-audio-col]').forEach(colEl => {
+        colEl.ondragover = e => { e.preventDefault(); colEl.classList.add('drop-col-active'); };
+        colEl.ondragleave = () => colEl.classList.remove('drop-col-active');
+        colEl.ondrop = e => {
+          e.preventDefault(); colEl.classList.remove('drop-col-active');
+          const raw = e.dataTransfer.getData('text/plain');
+          if (raw.startsWith('cat:')) {
+            const cat = appState.audioCategories.find(x => x.id === raw.slice(4));
+            if (cat) { cat.column = +colEl.dataset.audioCol; scheduleAutoSave(); renderAudioCategories(); }
+          }
+        };
+      });
     }
 
-    // Campagne, PG & PNG (chiusi di default)
+    // Campagne, PG & PNG
+    const getActiveCamp = () => (appState.campaigns||[]).find(c => c.id === appState.activeCampaignId) || (appState.campaigns||[])[0] || null;
+    document.getElementById('btn-new-campaign').onclick = async () => {
+      const name = await showPrompt('Nuova Campagna', 'Nome della campagna:'); if (!name) return;
+      const id = uid();
+      appState.campaigns.push({ id, name, system: 'D&D 5e 2014', pcs: [], npcs: [] });
+      appState.activeCampaignId = id; scheduleAutoSave(); renderCampaigns();
+    };
+    document.getElementById('campaign-select').onchange = e => { appState.activeCampaignId = e.target.value; scheduleAutoSave(); renderCampaigns(); };
+    document.getElementById('campaign-system-select').onchange = e => { const c = getActiveCamp(); if (c) { c.system = e.target.value; scheduleAutoSave(); renderCampaigns(); } };
+
+    // Renderer unificato per scheda PG e PNG con stato aperto/chiuso persistente
+    function renderEntityCard(ent, kind) {
+      const d = ensureDnd(ent);
+      const percMod = dndMod(d.abilities.sag) + (d.skills.percezione === 2 ? d.prof * 2 : (d.skills.percezione === 1 ? d.prof : 0));
+      const spAbMod = dndMod(d.abilities[d.magic.ability || 'int']);
+      const spAtk = fmtMod(spAbMod + (Number(d.prof) || 0));
+      const spDc = 8 + spAbMod + (Number(d.prof) || 0);
+      const k = (sec) => `${kind}:${ent.id}:${sec}`;
+      const isOpen = (sec) => openUiState.has(k(sec)) ? 'open' : '';
+
+      const filteredCatalog = SPELL_CATALOG.filter(sp => {
+        const matchLv = spellSearchLevel === 'all' || String(sp.lv) === spellSearchLevel;
+        const matchName = !spellSearchQuery || sp.name.toLowerCase().includes(spellSearchQuery.toLowerCase());
+        return matchLv && matchName;
+      });
+
+      return `
+        <details data-ui-key="${k('root')}" ${isOpen('root')} class="bg-obsidian-950 border ${kind==='npc'?'border-violet-500/30':'border-obsidian-800'} rounded-xl overflow-hidden">
+          <summary class="px-3 py-2.5 flex items-center justify-between text-xs font-bold">
+            <span class="truncate">${esc(ent.name)} <span class="text-slate-400 font-normal">· ${esc(ent.role||'')}</span></span>
+            <span class="text-[11px] text-emerald-400 shrink-0 ml-2">PF ${d.hpCurrent}/${d.hpMax} · CA ${d.ac} · PP ${10+percMod}</span>
+          </summary>
+          <div class="p-3 border-t border-obsidian-800 space-y-3 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <input data-ent-name="${kind}|${ent.id}" value="${esc(ent.name)}" placeholder="Nome" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1 font-bold" />
+              <input data-ent-role="${kind}|${ent.id}" value="${esc(ent.role||'')}" placeholder="Classe / Ruolo / Liv" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" />
+            </div>
+
+            <!-- SEZIONE 1: SOLO CARATTERISTICHE -->
+            <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Caratteristiche</div>
+              <div class="grid grid-cols-6 gap-1 text-center">
+                ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-950 rounded-lg p-1"><div class="text-[10px] text-slate-400">${ab.label}</div><input type="number" data-ent-ab="${kind}|${ent.id}|${ab.key}" value="${d.abilities[ab.key]}" class="w-full bg-transparent text-center font-bold" /><div class="text-[10px] text-gold-400">${fmtMod(dndMod(d.abilities[ab.key]))}</div></div>`).join('')}
+              </div>
+            </div>
+
+            <!-- SEZIONE 2: SOLO ALTRE INFORMAZIONI IMPORTANTI -->
+            <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Informazioni Essenziali</div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PF</div><input type="number" data-ent-stat="${kind}|${ent.id}|hpCurrent" value="${d.hpCurrent}" class="w-9 bg-transparent text-center font-bold text-emerald-400" />/<input type="number" data-ent-stat="${kind}|${ent.id}|hpMax" value="${d.hpMax}" class="w-9 bg-transparent text-center font-bold" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PFT</div><input type="number" data-ent-stat="${kind}|${ent.id}|hpTemp" value="${d.hpTemp}" class="w-full bg-transparent text-center font-bold text-sky-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">CA</div><input type="number" data-ent-stat="${kind}|${ent.id}|ac" value="${d.ac}" class="w-full bg-transparent text-center font-bold text-gold-400" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Comp.</div><input type="number" data-ent-stat="${kind}|${ent.id}|prof" value="${d.prof}" class="w-full bg-transparent text-center font-bold text-mystic-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Mov.</div><input data-ent-speed="${kind}|${ent.id}" value="${esc(d.speed)}" class="w-full bg-transparent text-center font-bold" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PP</div><div class="font-bold text-gold-400">${10+percMod}</div></div>
+              </div>
+            </div>
+
+            <details data-ui-key="${k('saves')}" ${isOpen('saves')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-emerald-400">Tiri Salvezza ▾</summary><div class="grid grid-cols-3 gap-1 pt-2">${DND_ABILITIES.map(ab => `<label class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 rounded"><span class="flex items-center gap-1"><input type="checkbox" data-ent-save="${kind}|${ent.id}|${ab.key}" ${d.saves[ab.key]?'checked':''} />${ab.label}</span><span class="text-gold-300">${fmtMod(dndMod(d.abilities[ab.key])+(d.saves[ab.key]?d.prof:0))}</span></label>`).join('')}</div></details>
+
+            <details data-ui-key="${k('skills')}" ${isOpen('skills')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2">
+              <summary class="font-semibold text-mystic-300 flex justify-between"><span>Abilità (C = Comp, 2× = Doppia) ▾</span></summary>
+              <div class="space-y-2 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  ${DND_SKILLS.map(sk => { const lv = Number(d.skills[sk.key]||0); const tot = dndMod(d.abilities[sk.ab]) + lv * d.prof; return `<div class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 rounded"><span class="truncate">${sk.label}</span><span class="flex items-center gap-1"><button data-ent-sk="${kind}|${ent.id}|${sk.key}|1" class="px-1 rounded ${lv===1?'bg-gold-500 text-obsidian-950 font-bold':'bg-obsidian-800'}">C</button><button data-ent-sk="${kind}|${ent.id}|${sk.key}|2" class="px-1 rounded ${lv===2?'bg-mystic-500 text-white font-bold':'bg-obsidian-800'}">2×</button><span class="w-6 text-right font-mono text-gold-300">${fmtMod(tot)}</span></span></div>`; }).join('')}
+                  ${d.customSkills.map((sk, idx) => { const lv = Number(sk.level||0); const tot = dndMod(d.abilities[sk.ab||'int']) + lv * d.prof; return `<div class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 border border-mystic-500/30 rounded"><span class="truncate">${esc(sk.name)} <span class="text-[9px] text-slate-500 uppercase">(${sk.ab||'int'})</span></span><span class="flex items-center gap-1"><button data-ent-csk="${kind}|${ent.id}|${idx}|1" class="px-1 rounded ${lv===1?'bg-gold-500 text-obsidian-950 font-bold':'bg-obsidian-800'}">C</button><button data-ent-csk="${kind}|${ent.id}|${idx}|2" class="px-1 rounded ${lv===2?'bg-mystic-500 text-white font-bold':'bg-obsidian-800'}">2×</button><span class="w-6 text-right font-mono text-gold-300">${fmtMod(tot)}</span><button data-ent-del-csk="${kind}|${ent.id}|${idx}" class="text-red-400 text-[10px]">✕</button></span></div>`; }).join('')}
+                </div>
+                <button data-ent-add-csk="${kind}|${ent.id}" class="px-2.5 py-1 rounded bg-mystic-600/25 border border-mystic-500/40 text-mystic-300 text-[11px] font-semibold">+ Abilità Custom</button>
+              </div>
+            </details>
+
+            <details data-ui-key="${k('actions')}" ${isOpen('actions')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-gold-300">⚔️ Azioni (${d.actions.length}) ▾</summary><div class="space-y-1 pt-2">${d.actions.map((a, idx) => `<div class="grid grid-cols-3 gap-1"><input data-ent-act="${kind}|${ent.id}|${idx}|name" value="${esc(a.name)}" placeholder="Nome" class="bg-obsidian-950 rounded px-1.5 py-1" /><input data-ent-act="${kind}|${ent.id}|${idx}|atk" value="${esc(a.atk)}" placeholder="TxC" class="bg-obsidian-950 rounded px-1.5 py-1" /><input data-ent-act="${kind}|${ent.id}|${idx}|dmg" value="${esc(a.dmg)}" placeholder="Danni" class="bg-obsidian-950 rounded px-1.5 py-1" /></div>`).join('')}<button data-ent-add-act="${kind}|${ent.id}" class="text-[11px] text-gold-400">+ Aggiungi Azione</button></div></details>
+
+            <details data-ui-key="${k('magic')}" ${isOpen('magic')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2">
+              <summary class="font-semibold text-mystic-300">✨ Magia ${d.magic.enabled ? '(Attiva)' : '(Disattiva)'} ▾</summary>
+              <div class="pt-2 space-y-2">
+                <label class="flex items-center gap-2 text-[11px]"><input type="checkbox" data-ent-magic-en="${kind}|${ent.id}" ${d.magic.enabled?'checked':''} /> Abilita Sezione Magia</label>
+                ${d.magic.enabled ? `
+                  <div class="grid grid-cols-3 gap-1.5 text-center">
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Caratt.</div><select data-ent-magic-ab="${kind}|${ent.id}" class="bg-transparent font-bold text-mystic-300 text-xs">${DND_ABILITIES.map(ab => `<option value="${ab.key}" ${d.magic.ability===ab.key?'selected':''}>${ab.label}</option>`).join('')}</select></div>
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Colpire</div><div class="font-bold text-gold-400">${spAtk}</div></div>
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">CD</div><div class="font-bold text-mystic-300">${spDc}</div></div>
+                  </div>
+                  <div class="grid grid-cols-3 sm:grid-cols-5 gap-1 text-center text-[10px]">
+                    ${[1,2,3,4,5,6,7,8,9].map(lv => { const s = d.magic.slots[lv] || { used: 0, max: 0 }; return `<div class="bg-obsidian-950 rounded p-1"><div class="text-mystic-300 font-bold">L${lv}</div><input type="number" min="0" data-ent-slot="${kind}|${ent.id}|${lv}|used" value="${s.used}" class="w-6 bg-transparent text-center text-amber-300" />/<input type="number" min="0" data-ent-slot="${kind}|${ent.id}|${lv}|max" value="${s.max}" class="w-6 bg-transparent text-center" /></div>`; }).join('')}
+                  </div>
+                  <div class="space-y-1">
+                    <div class="text-[10px] font-bold text-slate-400">Incantesimi Conosciuti (${d.magic.spells.length})</div>
+                    <div class="flex flex-wrap gap-1">
+                      ${d.magic.spells.map((sp, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-mystic-600/30 border border-mystic-500/40 text-[10px]"><button data-show-spell-name="${esc(sp.name)}">L${sp.lv} ${esc(sp.name)}</button><button data-ent-del-sp="${kind}|${ent.id}|${i}" class="text-red-300">✕</button></span>`).join('') || '<span class="text-[10px] text-slate-500">Nessuno. Aggiungili dall\'archivio sotto.</span>'}
+                    </div>
+                  </div>
+                  <div class="border-t border-obsidian-800 pt-2 space-y-1.5">
+                    <div class="flex gap-1">
+                      <input data-spell-search value="${esc(spellSearchQuery)}" placeholder="🔍 Cerca magia per nome..." class="flex-1 bg-obsidian-950 rounded px-2 py-1 text-[11px]" />
+                      <select data-spell-lv class="bg-obsidian-950 rounded px-2 py-1 text-[11px]"><option value="all">Tutti i liv.</option>${[0,1,2,3,4,5,6,7,8,9].map(lv=>`<option value="${lv}" ${spellSearchLevel===String(lv)?'selected':''}>Liv ${lv}</option>`).join('')}</select>
+                    </div>
+                    <div class="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
+                      ${filteredCatalog.map(sp => `<button data-ent-add-sp="${kind}|${ent.id}|${esc(sp.name)}|${sp.lv}" class="px-2 py-0.5 rounded bg-obsidian-950 hover:bg-mystic-600/30 border border-obsidian-700 text-[10px]">+ L${sp.lv} ${esc(sp.name)}</button>`).join('') || '<span class="text-[10px] text-slate-500">Nessuna magia trovata.</span>'}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
+
+            <details data-ui-key="${k('notes')}" ${isOpen('notes')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-slate-300">📝 Note & Segreti Master ▾</summary><div class="space-y-2 pt-2"><textarea data-ent-notes="${kind}|${ent.id}" rows="2" placeholder="Note..." class="w-full bg-obsidian-950 rounded p-2">${esc(ent.notes)}</textarea><textarea data-ent-secrets="${kind}|${ent.id}" rows="2" placeholder="🔒 Segreti Master (solo DM)..." class="w-full bg-obsidian-950 border border-amber-500/30 rounded p-2">${esc(ent.secrets)}</textarea></div></details>
+
+            <details data-ui-key="${k('inv')}" ${isOpen('inv')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-emerald-300">🎒 Inventario (${ent.inventory.length}) ▾</summary><div class="space-y-1 pt-2">${ent.inventory.map((it, idx) => `<div class="flex justify-between bg-obsidian-950 rounded px-2 py-1"><span>${it.magical?'✨ ':''}${esc(it.name)} x${it.qty||1}</span><button data-ent-del-inv="${kind}|${ent.id}|${idx}" class="text-red-400">✕</button></div>`).join('')}<button data-ent-add-inv="${kind}|${ent.id}" class="text-[11px] text-emerald-400">+ Oggetto</button></div></details>
+          </div>
+        </details>`;
+    }
+
     function renderCampaigns() {
       const sel = document.getElementById('campaign-select');
-      sel.innerHTML = (appState.campaigns||[]).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') || '<option value="">Nessuna campagna</option>';
-      const camp = (appState.campaigns||[]).find(c => c.id === appState.activeCampaignId) || (appState.campaigns||[])[0];
+      sel.innerHTML = (appState.campaigns||[]).map(c => `<option value="${esc(c.id)}" ${c.id===appState.activeCampaignId?'selected':''}>${esc(c.name)}</option>`).join('') || '<option value="">Nessuna campagna</option>';
+      const camp = getActiveCamp();
       document.getElementById('active-campaign-heading').textContent = camp ? camp.name : 'Campagne, PG & PNG';
-      const box = document.getElementById('campaigns-container');
-      if (!camp) { box.innerHTML = '<div class="col-span-full bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-xs text-slate-400">Premi "+ Nuova Campagna" o sincronizza da Drive.</div>'; return; }
-      box.innerHTML = `
-        <div class="bg-obsidian-900 border border-sky-500/30 rounded-2xl p-4 space-y-2">
-          <h3 class="font-bold text-gold-400 text-sm">PG (${(camp.pcs||[]).length})</h3>
-          ${(camp.pcs||[]).map(p => `<div class="bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-xs font-semibold">${esc(p.name)} <span class="text-slate-400 font-normal">· ${esc(p.role||'')}</span></div>`).join('') || '<p class="text-xs text-slate-500">Nessun PG</p>'}
-        </div>
-        <div class="bg-obsidian-900 border border-violet-500/30 rounded-2xl p-4 space-y-2">
-          <h3 class="font-bold text-mystic-400 text-sm">PNG (${(camp.npcs||[]).length})</h3>
-          ${(camp.npcs||[]).map(n => `<div class="bg-obsidian-950 border border-obsidian-800 rounded-xl px-3 py-2 text-xs font-semibold">${esc(n.name)} <span class="text-slate-400 font-normal">· ${esc(n.role||'')}</span></div>`).join('') || '<p class="text-xs text-slate-500">Nessun PNG</p>'}
-        </div>`;
-    }
+      if (camp) document.getElementById('campaign-system-select').value = camp.system || 'D&D 5e 2014';
 
-    // Info Giocatori
+      const chatTarget = document.getElementById('dm-chat-target');
+      chatTarget.innerHTML = `<option value="all">📢 Tutti i Giocatori</option>` + ((camp?.pcs)||[]).map(p => `<option value="${esc(p.id)}">👤 ${esc(p.name)}</option>`).join('');
+
+      const box = document.getElementById('campaigns-container');
+      if (!camp) { box.innerHTML = '<div class="col-span-full bg-obsidian-900 border border-dashed border-obsidian-700 rounded-2xl p-8 text-center text-xs text-slate-400">Premi "+ Nuova Campagna" per iniziare.</div>'; return; }
+
+      const filteredNpcs = (camp.npcs || []).filter(n => !npcSearchQuery || (n.name || '').toLowerCase().includes(npcSearchQuery.toLowerCase()));
+
+      box.innerHTML = `
+        <div class="bg-obsidian-900 border border-sky-500/30 rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between items-center"><h3 class="font-bold text-gold-400 text-sm">PG (${camp.pcs.length})</h3><button id="btn-add-pc" class="px-3 py-1 rounded-lg bg-gold-500 text-obsidian-950 font-bold text-xs">+ PG</button></div>
+          <div class="space-y-2">${camp.pcs.map(p => renderEntityCard(p, 'pc')).join('') || '<p class="text-xs text-slate-500">Nessun PG.</p>'}</div>
+        </div>
+        <div class="bg-obsidian-900 border border-violet-500/30 rounded-2xl p-4 space-y-3">
+          <div class="flex justify-between items-center gap-2"><h3 class="font-bold text-mystic-400 text-sm">PNG (${camp.npcs.length})</h3><button id="btn-add-npc" class="px-3 py-1 rounded-lg bg-mystic-600 text-white font-bold text-xs">+ PNG</button></div>
+          <input id="npc-search-input" value="${esc(npcSearchQuery)}" placeholder="🔍 Cerca PNG per nome..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded-xl px-3 py-2 text-xs" />
+          <div class="space-y-2">${filteredNpcs.map(n => renderEntityCard(n, 'npc')).join('') || '<p class="text-xs text-slate-500">Nessun PNG trovato.</p>'}</div>
+        </div>`;
+
+      // Ricerca PNG live
+      const npcInp = document.getElementById('npc-search-input');
+      if (npcInp) npcInp.oninput = e => { npcSearchQuery = e.target.value; renderCampaigns(); const ni = document.getElementById('npc-search-input'); if (ni) { ni.focus(); ni.setSelectionRange(ni.value.length, ni.value.length); } };
+
+      // Ricerca incantesimi live
+      box.querySelectorAll('[data-spell-search]').forEach(inp => inp.oninput = e => { spellSearchQuery = e.target.value; renderCampaigns(); });
+      box.querySelectorAll('[data-spell-lv]').forEach(sel => sel.onchange = e => { spellSearchLevel = e.target.value; renderCampaigns(); });
+
+      // Traccia stato aperto/chiuso di tutte le <details>
+      box.querySelectorAll('details[data-ui-key]').forEach(det => {
+        det.ontoggle = () => toggleUiKey(det.dataset.uiKey, det.open);
+      });
+
+      const findEnt = (kind, id) => (kind === 'npc' ? camp.npcs : camp.pcs).find(x => x.id === id);
+
+      document.getElementById('btn-add-pc').onclick = () => { const id = uid(); camp.pcs.push({ id, name: 'Nuovo PG', role: 'Liv 1', notes: '', secrets: '', inventory: [], dnd: undefined }); openUiState.add('pc:'+id+':root'); scheduleAutoSave(); renderCampaigns(); };
+      document.getElementById('btn-add-npc').onclick = () => { const id = uid(); camp.npcs.push({ id, name: 'Nuovo PNG', role: 'Ruolo', notes: '', secrets: '', inventory: [], dnd: undefined }); openUiState.add('npc:'+id+':root'); scheduleAutoSave(); renderCampaigns(); };
+
+      box.querySelectorAll('[data-ent-name]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entName.split('|'); const e = findEnt(k,id); if (e) { e.name = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-role]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entRole.split('|'); const e = findEnt(k,id); if (e) { e.role = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-speed]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSpeed.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).speed = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-ab]').forEach(i => i.oninput = () => { const [k,id,ab] = i.dataset.entAb.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).abilities[ab] = parseInt(i.value,10)||10; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-stat]').forEach(i => i.oninput = () => { const [k,id,st] = i.dataset.entStat.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e)[st] = parseInt(i.value,10)||0; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-save]').forEach(i => i.onchange = () => { const [k,id,ab] = i.dataset.entSave.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).saves[ab] = i.checked; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-sk]').forEach(b => b.onclick = () => { const [k,id,sk,lv] = b.dataset.entSk.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); d.skills[sk] = Number(d.skills[sk]) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-csk]').forEach(b => b.onclick = () => { const [k,id,idx,lv] = b.dataset.entCsk.split('|'); const e = findEnt(k,id); if (e) { const sk = ensureDnd(e).customSkills[+idx]; if (sk) { sk.level = Number(sk.level) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } } });
+      box.querySelectorAll('[data-ent-del-csk]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelCsk.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).customSkills.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-add-csk]').forEach(b => b.onclick = async () => {
+        const [k,id] = b.dataset.entAddCsk.split('|'); const e = findEnt(k,id); if (!e) return;
+        const name = await showPrompt('Nuova Abilità Custom', 'Nome dell\'abilità:'); if (!name) return;
+        const ab = (await showPrompt('Caratteristica', 'Sigla (for, cos, des, int, sag, car):', 'int') || 'int').toLowerCase();
+        ensureDnd(e).customSkills.push({ name, ab: ['for','cos','des','int','sag','car'].includes(ab) ? ab : 'int', level: 0 });
+        scheduleAutoSave(); renderCampaigns();
+      });
+      box.querySelectorAll('[data-ent-act]').forEach(i => i.oninput = () => { const [k,id,idx,f] = i.dataset.entAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions[+idx][f] = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-add-act]').forEach(b => b.onclick = () => { const [k,id] = b.dataset.entAddAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions.push({ name:'', atk:'', dmg:'', notes:'' }); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-magic-en]').forEach(i => i.onchange = () => { const [k,id] = i.dataset.entMagicEn.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.enabled = i.checked; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-magic-ab]').forEach(s => s.onchange = () => { const [k,id] = s.dataset.entMagicAb.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.ability = s.value; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-slot]').forEach(i => i.oninput = () => { const [k,id,lv,f] = i.dataset.entSlot.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); if (!d.magic.slots[lv]) d.magic.slots[lv] = { used: 0, max: 0 }; d.magic.slots[lv][f] = Math.max(0, parseInt(i.value,10)||0); scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-add-sp]').forEach(b => b.onclick = () => { const [k,id,name,lv] = b.dataset.entAddSp.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); if (!d.magic.spells.some(x => x.name === name)) { d.magic.spells.push({ name, lv: Number(lv) }); scheduleAutoSave(); renderCampaigns(); } } });
+      box.querySelectorAll('[data-ent-del-sp]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelSp.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.spells.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-notes]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entNotes.split('|'); const e = findEnt(k,id); if (e) { e.notes = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-secrets]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSecrets.split('|'); const e = findEnt(k,id); if (e) { e.secrets = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-add-inv]').forEach(b => b.onclick = async () => { const [k,id] = b.dataset.entAddInv.split('|'); const e = findEnt(k,id); const n = e && await showPrompt('Nuovo Oggetto', 'Nome oggetto:'); if (n) { e.inventory.push({ name: n, qty: 1, magical: false }); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-del-inv]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelInv.split('|'); const e = findEnt(k,id); if (e) { e.inventory.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-show-spell-name]').forEach(b => b.onclick = () => {
+        const sp = SPELL_CATALOG.find(x => x.name === b.dataset.showSpellName);
+        if (!sp) return;
+        document.getElementById('spell-modal-title').textContent = sp.name;
+        document.getElementById('spell-modal-meta').textContent = `Livello ${sp.lv} • ${sp.school}`;
+        document.getElementById('spell-modal-desc').textContent = sp.desc;
+        document.getElementById('spell-modal').classList.remove('hidden'); document.getElementById('spell-modal').classList.add('flex');
+      });
+    }
+    document.getElementById('spell-modal-close').onclick = () => { document.getElementById('spell-modal').classList.add('hidden'); document.getElementById('spell-modal').classList.remove('flex'); };
+
+    document.getElementById('btn-dm-chat-send').onclick = async () => {
+      const inp = document.getElementById('dm-chat-input'), text = inp.value.trim(); if (!text) return;
+      const pcId = document.getElementById('dm-chat-target').value;
+      inp.value = '';
+      showToast('Messaggio inviato ai giocatori!', 'success');
+      try {
+        await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { messages: [{ id: uid(), pcId, sender: 'dm', text, createdAt: Date.now() }] } }) });
+      } catch (_) {}
+    };
+    document.getElementById('btn-dm-send-item').onclick = async () => {
+      const name = await showPrompt('Invia Oggetto', 'Nome dell\'oggetto da inviare al PG selezionato:'); if (!name) return;
+      const camp = getActiveCamp(), pcId = document.getElementById('dm-chat-target').value;
+      if (camp && pcId !== 'all') { const p = camp.pcs.find(x => x.id === pcId); if (p) { p.inventory.push({ name, qty: 1, magical: true }); scheduleAutoSave(); renderCampaigns(); } }
+      showToast(`Oggetto "${name}" inviato!`, 'success');
+    };
+
+    // Info Giocatori (Drag & Drop)
+    document.getElementById('btn-new-info-card').onclick = async () => {
+      const title = await showPrompt('Nuova Info (Privata)', 'Titolo:'); if (!title) return;
+      const content = await showPrompt('Contenuto', 'Testo dell\'informazione:') || '';
+      appState.infoBoard.push({ id: uid(), title, content, visibility: 'private', createdAt: Date.now() });
+      scheduleAutoSave(); renderInfoBoard();
+    };
     function renderInfoBoard() {
       const priv = (appState.infoBoard||[]).filter(x => x.visibility !== 'public');
       const pub = (appState.infoBoard||[]).filter(x => x.visibility === 'public');
       document.getElementById('count-info-private').textContent = priv.length;
       document.getElementById('count-info-public').textContent = pub.length;
-      const card = (x) => `<div class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3 text-xs"><div class="font-bold text-slate-100">${esc(x.title)}</div><div class="text-slate-400 mt-1">${esc(x.content||'')}</div></div>`;
+      const card = (x) => `<div draggable="true" data-info-id="${x.id}" class="bg-obsidian-950 border border-obsidian-800 rounded-xl p-3 text-xs cursor-grab"><div class="flex justify-between font-bold text-slate-100"><span>${esc(x.title)}</span><button data-info-mv="${x.id}" class="text-gold-400">${x.visibility==='public'?'←':'→'}</button></div><div class="text-slate-400 mt-1">${esc(x.content||'')}</div></div>`;
       document.getElementById('list-info-private').innerHTML = priv.map(card).join('') || '<p class="text-xs text-slate-500">Nessuna nota privata.</p>';
       document.getElementById('list-info-public').innerHTML = pub.map(card).join('') || '<p class="text-xs text-slate-500">Nessuna nota pubblica.</p>';
+      document.querySelectorAll('[data-info-id]').forEach(el => el.ondragstart = e => e.dataTransfer.setData('text/plain', 'info:'+el.dataset.infoId));
+      document.querySelectorAll('[data-info-mv]').forEach(b => b.onclick = () => { const x = appState.infoBoard.find(i => i.id === b.dataset.infoMv); if (x) { x.visibility = x.visibility==='public'?'private':'public'; scheduleAutoSave(); renderInfoBoard(); } });
     }
+    ['col-info-private','col-info-public'].forEach(id => {
+      const col = document.getElementById(id);
+      col.ondragover = e => { e.preventDefault(); col.classList.add('drop-col-active'); };
+      col.ondragleave = () => col.classList.remove('drop-col-active');
+      col.ondrop = e => { e.preventDefault(); col.classList.remove('drop-col-active'); const raw = e.dataTransfer.getData('text/plain'); if (raw.startsWith('info:')) { const x = appState.infoBoard.find(i => i.id === raw.slice(5)); if (x) { x.visibility = col.dataset.dropCol; scheduleAutoSave(); renderInfoBoard(); } } };
+    });
 
-    // Obsidian & Drag-and-Drop reale
-    let obsCurrentFolderId = '', obsCurrentFolderPath = 'Obsidian', lastObsFiles = { subfolders: [], files: [] }, editorFileId = '';
+    // Obsidian e Drive (Navigazione + Drag & Drop + tasto ↑ su ogni voce)
+    let obsCurrentFolderId = '', obsHist = [], obsFwd = [], editorFileId = '', lastObsFiles = { subfolders: [], files: [] };
     async function moveObsItem(kind, id, targetFolderId) {
+      if (!targetFolderId) return showToast('Nessuna cartella superiore.', 'warn');
       setLoading(true, 'Spostamento su Drive...', kind === 'folder' ? 'Cartella' : 'Nota');
       try {
         const body = kind === 'folder' ? { action: 'moveFolder', folderId: id, targetFolderId } : { action: 'moveNote', fileId: id, targetFolderId };
-        const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) });
-        const d = await res.json();
-        if (!d.ok) throw new Error(d.error || 'Errore');
-        await loadObsFolder(obsCurrentFolderId);
+        await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify(body) });
+        await loadObsFolder(obsCurrentFolderId, false);
         showToast('Spostato!', 'success');
-      } catch (e) { showToast(e.message, 'error'); } finally { setLoading(false); }
+      } finally { setLoading(false); }
     }
-
-    async function loadObsFolder(folderId = '') {
+    async function loadObsFolder(folderId = '', pushHist = true) {
       setLoading(true, 'Caricamento Obsidian...', 'Lettura cartella su Drive...');
       try {
         const q = folderId ? `&folderId=${encodeURIComponent(folderId)}` : '';
         const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=list${q}`);
         const d = await res.json();
-        if (!d.ok) throw new Error(d.error || 'Errore');
+        if (pushHist && obsCurrentFolderId && obsCurrentFolderId !== d.folderId) { obsHist.push(obsCurrentFolderId); obsFwd = []; }
         obsCurrentFolderId = d.folderId || folderId;
-        lastObsFiles = { subfolders: d.subfolders || [], files: (d.files || []).filter(f => /\.md$/i.test(f.name || '')) };
+        lastObsFiles = { subfolders: d.subfolders || [], files: (d.files || []).filter(f => /\.md$/i.test(f.name||'')) };
         document.getElementById('drive-current-path-label').textContent = d.folderName || 'Obsidian';
         document.getElementById('drive-files-count').textContent = `${lastObsFiles.subfolders.length} cartelle • ${lastObsFiles.files.length} note`;
+        const parentId = obsHist[obsHist.length - 1] || '';
         const list = document.getElementById('drive-files-list');
         list.innerHTML =
-          lastObsFiles.subfolders.map(sf => `<button draggable="true" data-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="obs-folder-item w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs font-semibold">📁 ${esc(sf.name)}</button>`).join('') +
-          lastObsFiles.files.map((f, i) => `<button draggable="true" data-note="${i}" class="obs-note-item w-full text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📄 ${esc(f.name)}</button>`).join('');
+          lastObsFiles.subfolders.map(sf => `<div class="flex items-center gap-1"><button draggable="true" data-sub="${esc(sf.id)}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs font-semibold truncate">📁 ${esc(sf.name)}</button><button data-up-folder="${esc(sf.id)}" class="px-2 py-2 rounded-xl bg-obsidian-800 text-xs" title="Sposta nella cartella superiore">↑</button></div>`).join('') +
+          lastObsFiles.files.map((f, i) => `<div class="flex items-center gap-1"><button draggable="true" data-note="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs truncate">📄 ${esc(f.name)}</button><button data-up-note="${esc(f.id)}" class="px-2 py-2 rounded-xl bg-obsidian-800 text-xs" title="Sposta nella cartella superiore">↑</button></div>`).join('');
 
         list.querySelectorAll('[data-sub]').forEach(btn => {
-          btn.onclick = () => loadObsFolder(btn.dataset.sub);
-          btn.ondragstart = (e) => e.dataTransfer.setData('text/plain', 'obs-folder:' + btn.dataset.sub);
-          btn.ondragover = (e) => { e.preventDefault(); btn.classList.add('ring-2','ring-amber-400'); };
+          btn.onclick = () => loadObsFolder(btn.dataset.sub, true);
+          btn.ondragstart = e => e.dataTransfer.setData('text/plain', 'obs-folder:'+btn.dataset.sub);
+          btn.ondragover = e => { e.preventDefault(); btn.classList.add('ring-2','ring-amber-400'); };
           btn.ondragleave = () => btn.classList.remove('ring-2','ring-amber-400');
-          btn.ondrop = (e) => {
-            e.preventDefault(); btn.classList.remove('ring-2','ring-amber-400');
-            const raw = e.dataTransfer.getData('text/plain');
-            if (raw.startsWith('obs-note:')) moveObsItem('note', raw.slice(9), btn.dataset.sub);
-            else if (raw.startsWith('obs-folder:') && raw.slice(11) !== btn.dataset.sub) moveObsItem('folder', raw.slice(11), btn.dataset.sub);
-          };
+          btn.ondrop = e => { e.preventDefault(); btn.classList.remove('ring-2','ring-amber-400'); const raw = e.dataTransfer.getData('text/plain'); if (raw.startsWith('obs-note:')) moveObsItem('note', raw.slice(9), btn.dataset.sub); else if (raw.startsWith('obs-folder:') && raw.slice(11)!==btn.dataset.sub) moveObsItem('folder', raw.slice(11), btn.dataset.sub); };
         });
+        list.querySelectorAll('[data-up-folder]').forEach(b => b.onclick = () => moveObsItem('folder', b.dataset.upFolder, parentId));
+        list.querySelectorAll('[data-up-note]').forEach(b => b.onclick = () => moveObsItem('note', b.dataset.upNote, parentId));
         list.querySelectorAll('[data-note]').forEach(btn => {
           const f = lastObsFiles.files[+btn.dataset.note];
-          btn.ondragstart = (e) => e.dataTransfer.setData('text/plain', 'obs-note:' + f.id);
+          btn.ondragstart = e => e.dataTransfer.setData('text/plain', 'obs-note:'+f.id);
           btn.onclick = async () => {
             setLoading(true, 'Apertura nota...', f.name);
             try {
@@ -621,27 +1084,33 @@
             } finally { setLoading(false); }
           };
         });
-      } catch (e) { showToast(e.message, 'error'); } finally { setLoading(false); }
-    }
-    document.getElementById('btn-load-vault-folders').onclick = () => loadObsFolder('');
-    document.getElementById('btn-save-obsidian-note').onclick = async () => {
-      const name = document.getElementById('obsidian-note-name').value.trim();
-      const content = document.getElementById('obsidian-note-content').value;
-      if (!name) return showToast('Inserisci il nome della nota.', 'warn');
-      setLoading(true, 'Salvataggio su Drive...', name);
-      try {
-        await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveNote', fileId: editorFileId, folderId: obsCurrentFolderId, name, content }) });
-        showToast('Nota salvata!', 'success');
-        await loadObsFolder(obsCurrentFolderId);
       } finally { setLoading(false); }
+    }
+    document.getElementById('btn-load-vault-folders').onclick = () => loadObsFolder('', false);
+    document.getElementById('obs-nav-back').onclick = () => { const prev = obsHist.pop(); if (prev) { obsFwd.push(obsCurrentFolderId); loadObsFolder(prev, false); } };
+    document.getElementById('obs-nav-forward').onclick = () => { const next = obsFwd.pop(); if (next) { obsHist.push(obsCurrentFolderId); loadObsFolder(next, false); } };
+    document.getElementById('obs-nav-up').onclick = () => { const prev = obsHist.pop(); if (prev) loadObsFolder(prev, false); };
+    document.getElementById('btn-create-drive-folder').onclick = async () => {
+      const name = await showPrompt('Nuova Cartella', 'Nome cartella:'); if (!name) return;
+      await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'createFolder', parentId: obsCurrentFolderId, name }) });
+      await loadObsFolder(obsCurrentFolderId, false);
     };
-    document.getElementById('obsidian-note-content').oninput = (e) => { document.getElementById('obs-live-preview').textContent = e.target.value; };
+    document.getElementById('btn-new-obsidian-note').onclick = () => { editorFileId = ''; document.getElementById('obsidian-note-name').value = 'nuova_nota.md'; document.getElementById('obsidian-note-content').value = '# Nuova Nota\n\n'; document.getElementById('obs-live-preview').textContent = '# Nuova Nota'; };
+    document.getElementById('btn-save-obsidian-note').onclick = async () => {
+      const name = document.getElementById('obsidian-note-name').value.trim(), content = document.getElementById('obsidian-note-content').value;
+      if (!name) return;
+      setLoading(true, 'Salvataggio su Drive...', name);
+      try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'saveNote', fileId: editorFileId, folderId: obsCurrentFolderId, name, content }) }); showToast('Nota salvata!', 'success'); await loadObsFolder(obsCurrentFolderId, false); } finally { setLoading(false); }
+    };
+    document.getElementById('obsidian-note-content').oninput = e => { document.getElementById('obs-live-preview').textContent = e.target.value; };
 
     window.addEventListener('DOMContentLoaded', async () => {
       await openDB();
       switchTab('display');
+      updateDisplayUI();
       renderDisplayGrid();
       renderAudioCategories();
+      renderSecondaryChannels();
       renderCampaigns();
       renderInfoBoard();
       await pullMasterState();
