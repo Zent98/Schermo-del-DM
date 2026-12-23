@@ -4574,24 +4574,72 @@
         const folders = (appState.obsidianVault.folders || []).filter(f => isPathInCampaignScope(f.path) && f.path.toLowerCase().includes(q)).slice(0, 50);
         if (countEl) countEl.textContent = `${folders.length} cartelle • ${matches.length} note`;
         if (!folders.length && !matches.length) { listEl.innerHTML = `<p class="text-xs text-slate-500 p-3 text-center">Nessun risultato in questa campagna.</p>`; return; }
-        listEl.innerHTML = folders.map((f, i) => `<div class="flex items-center gap-1"><button data-search-folder="${i}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📁 ${esc(f.name)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path)}</span></button></div>`).join('') + matches.map((f, i) => `<div class="flex items-center gap-1"><button data-search-note="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📄 ${esc(f.name || f.title)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path || '')}</span></button><button data-rename-search="${i}" class="obs-row-action px-2 text-xs" title="Rinomina">✏️</button><button data-delete-search="${i}" class="obs-row-action px-2 text-xs" title="Elimina">🗑</button></div>`).join('');
+        listEl.innerHTML = folders.map((f, i) => `<div class="flex items-center gap-1"><button data-search-folder="${i}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📁 ${esc(f.name)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path)}</span></button><button data-move-search-folder="${i}" class="obs-row-action px-2 text-xs" title="Sposta cartella">↪️</button></div>`).join('') + matches.map((f, i) => `<div class="flex items-center gap-1"><button data-search-note="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900 hover:bg-obsidian-800 border border-obsidian-800 text-xs">📄 ${esc(f.name || f.title)}<span class="block text-[10px] text-slate-500 pl-5">${esc(f.path || '')}</span></button><button data-rename-search="${i}" class="obs-row-action px-2 text-xs" title="Rinomina">✏️</button><button data-move-search="${i}" class="obs-row-action px-2 text-xs" title="Sposta nota">↪️</button><button data-delete-search="${i}" class="obs-row-action px-2 text-xs" title="Elimina">🗑</button></div>`).join('');
         listEl.querySelectorAll('[data-search-folder]').forEach(b => b.onclick = () => { const f = folders[+b.dataset.searchFolder]; navigateObsFolder(f.id, f.path); });
         listEl.querySelectorAll('[data-search-note]').forEach(b => b.onclick = () => { const f = matches[+b.dataset.searchNote]; openDriveFileById(f.id, f.name, f.folderId, (f.path || '').replace(/\/[^/]+$/, '')); });
         listEl.querySelectorAll('[data-rename-search]').forEach(b => b.onclick = () => renameObsidianNote(matches[+b.dataset.renameSearch]));
         listEl.querySelectorAll('[data-delete-search]').forEach(b => b.onclick = () => deleteObsidianNote(matches[+b.dataset.deleteSearch]));
+        listEl.querySelectorAll('[data-move-search]').forEach(b => b.onclick = () => moveObsidianNote(matches[+b.dataset.moveSearch]));
+        listEl.querySelectorAll('[data-move-search-folder]').forEach(b => b.onclick = () => moveObsidianFolder(folders[+b.dataset.moveSearchFolder]));
         return;
       }
       const subs = (lastDriveFilesCache.subfolders || []).slice().sort((a,b) => a.name.localeCompare(b.name, 'it'));
       const files = (lastDriveFilesCache.files || []).filter(f => /\.md$/i.test(f.name || '')).slice().sort((a,b) => a.name.localeCompare(b.name, 'it'));
       if (countEl) countEl.textContent = `${subs.length} cartelle • ${files.length} note`;
       if (!subs.length && !files.length) { listEl.innerHTML = `<div class="text-center text-xs text-slate-500 p-8">Cartella vuota — usa <span class="text-amber-300">+ Nuova Cartella</span> o <span class="text-blue-300">+ Nuova Nota</span>.</div>`; return; }
-      listEl.innerHTML = subs.map((sf, i) => `<div class="flex items-center gap-1"><button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/90 hover:bg-obsidian-800 border border-obsidian-800 flex items-center gap-2 text-xs font-semibold"><span>📁</span><span class="truncate">${esc(sf.name)}</span></button><button data-rename-folder="${i}" class="obs-row-action px-2 text-xs" title="Rinomina cartella">✏️</button><button data-delete-folder="${i}" class="obs-row-action px-2 text-xs" title="Elimina cartella">🗑</button></div>`).join('') + files.map((f, i) => `<div class="flex items-center gap-1"><button data-open-file="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/70 hover:bg-obsidian-800 border border-obsidian-800 flex items-center justify-between gap-2 text-xs"><span class="truncate">📄 ${esc(f.name)}</span><span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span></button><button data-rename-file="${i}" class="obs-row-action px-2 text-xs" title="Rinomina nota">✏️</button><button data-delete-file="${i}" class="obs-row-action px-2 text-xs" title="Elimina nota">🗑</button></div>`).join('');
+      listEl.innerHTML = subs.map((sf, i) => `<div class="flex items-center gap-1"><button data-open-sub="${esc(sf.id)}" data-sub-name="${esc(sf.name)}" class="obs-folder-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/90 hover:bg-obsidian-800 border border-obsidian-800 flex items-center gap-2 text-xs font-semibold"><span>📁</span><span class="truncate">${esc(sf.name)}</span></button><button data-rename-folder="${i}" class="obs-row-action px-2 text-xs" title="Rinomina cartella">✏️</button><button data-move-folder="${i}" class="obs-row-action px-2 text-xs" title="Sposta cartella">↪️</button><button data-delete-folder="${i}" class="obs-row-action px-2 text-xs" title="Elimina cartella">🗑</button></div>`).join('') + files.map((f, i) => `<div class="flex items-center gap-1"><button data-open-file="${i}" class="obs-note-item flex-1 text-left px-2.5 py-2 rounded-xl bg-obsidian-900/70 hover:bg-obsidian-800 border border-obsidian-800 flex items-center justify-between gap-2 text-xs"><span class="truncate">📄 ${esc(f.name)}</span><span class="text-[10px] text-slate-500 shrink-0">${formatBytes(f.size)}</span></button><button data-rename-file="${i}" class="obs-row-action px-2 text-xs" title="Rinomina nota">✏️</button><button data-move-file="${i}" class="obs-row-action px-2 text-xs" title="Sposta nota">↪️</button><button data-delete-file="${i}" class="obs-row-action px-2 text-xs" title="Elimina nota">🗑</button></div>`).join('');
       listEl.querySelectorAll('[data-open-sub]').forEach(b => b.onclick = () => { const sf = subs.find(x => x.id === b.dataset.openSub); navigateObsFolder(sf.id, obsCurrentFolderPath.replace(/\/+$/, '') + '/' + sf.name); });
       listEl.querySelectorAll('[data-open-file]').forEach(b => b.onclick = () => { const f = files[+b.dataset.openFile]; if (f) openDriveFileById(f.id, f.name, lastDriveFilesCache.folderId, obsCurrentFolderPath); });
       listEl.querySelectorAll('[data-rename-folder]').forEach(b => b.onclick = () => renameObsidianFolder(subs[+b.dataset.renameFolder]));
       listEl.querySelectorAll('[data-delete-folder]').forEach(b => b.onclick = () => deleteObsidianFolder(subs[+b.dataset.deleteFolder]));
+      listEl.querySelectorAll('[data-move-folder]').forEach(b => b.onclick = () => moveObsidianFolder(subs[+b.dataset.moveFolder]));
       listEl.querySelectorAll('[data-rename-file]').forEach(b => b.onclick = () => renameObsidianNote(files[+b.dataset.renameFile]));
       listEl.querySelectorAll('[data-delete-file]').forEach(b => b.onclick = () => deleteObsidianNote(files[+b.dataset.deleteFile]));
+      listEl.querySelectorAll('[data-move-file]').forEach(b => b.onclick = () => moveObsidianNote(files[+b.dataset.moveFile]));
+    }
+
+    function getObsMoveTargets(excludedFolderId = '') {
+      const rootId = getCampaignVaultRootId();
+      const rootPath = getCampaignScopedPath();
+      return [{ id: rootId, path: rootPath, name: rootPath.split('/').filter(Boolean).slice(-1)[0] || 'Campagna' },
+        ...(appState.obsidianVault.folders || []).filter(f => f.id !== rootId && isPathInCampaignScope(f.path) && f.id !== excludedFolderId && !isObsFolderDescendant(f.id, excludedFolderId))]
+        .filter((f, i, a) => f.id && a.findIndex(x => x.id === f.id) === i)
+        .sort((a,b) => a.path.localeCompare(b.path, 'it'));
+    }
+    function isObsFolderDescendant(folderId, ancestorId) {
+      if (!ancestorId) return false;
+      const byId = new Map((appState.obsidianVault.folders || []).map(f => [f.id, f]));
+      let cur = byId.get(folderId), guard = 0;
+      while (cur && guard++ < 100) {
+        if (cur.parentId === ancestorId) return true;
+        cur = byId.get(cur.parentId);
+      }
+      return false;
+    }
+    async function chooseObsMoveTarget(excludedFolderId = '') {
+      const targets = getObsMoveTargets(excludedFolderId).filter(f => f.id !== obsCurrentFolderId);
+      if (!targets.length) { showToast('Non ci sono altre cartelle di destinazione disponibili.', 'warn'); return null; }
+      const options = targets.map(f => ({ value: f.id, label: f.path }));
+      const chosen = await showPrompt('Sposta elemento', 'Seleziona la cartella di destinazione:', 'Sposta', options);
+      return chosen?.select || null;
+    }
+    async function moveObsidianNote(file) {
+      if (!file) return;
+      const targetFolderId = await chooseObsMoveTarget(); if (!targetFolderId) return;
+      try {
+        const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'moveNote', fileId: file.id, targetFolderId }) });
+        const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Spostamento non riuscito');
+        await loadObsidianVaultFolders(true); showToast(`Nota "${file.name}" spostata.`, 'success');
+      } catch (e) { showToast('Errore spostamento nota: ' + e.message, 'error'); }
+    }
+    async function moveObsidianFolder(folder) {
+      if (!folder) return;
+      const targetFolderId = await chooseObsMoveTarget(folder.id); if (!targetFolderId) return;
+      try {
+        const r = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'moveFolder', folderId: folder.id, targetFolderId }) });
+        const d = await r.json(); if (!d.ok) throw new Error(d.error || 'Spostamento non riuscito');
+        await loadObsidianVaultFolders(true); showToast(`Cartella "${folder.name}" spostata.`, 'success');
+      } catch (e) { showToast('Errore spostamento cartella: ' + e.message, 'error'); }
     }
 
     async function renameObsidianNote(file) {
@@ -4636,7 +4684,7 @@
     document.getElementById('obsidian-note-name').oninput = () => { renderObsidianLivePreview(); renderObsidianTabsBar(); markObsidianDirty(); };
     document.getElementById('btn-create-drive-folder').onclick = async () => {
       const name = await showPrompt('Nuova Cartella', 'Nome della sottocartella da creare qui:'); if (!name || !name.trim()) return;
-      try { const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'createFolder', parentFolderId: obsCurrentFolderId || getCampaignVaultRootId(), name: name.trim() }) }); const d = await res.json(); if (!d.ok) throw new Error(d.error || 'Errore creazione cartella');
+      try { const res = await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'createFolder', parentId: obsCurrentFolderId || getCampaignVaultRootId(), name: name.trim() }) }); const d = await res.json(); if (!d.ok) throw new Error(d.error || 'Errore creazione cartella');
         await loadObsidianVaultFolders(true); await loadDriveFolderFiles(obsCurrentFolderId, true); showToast(`Cartella "${d.name}" creata.`, 'success');
       } catch (err) { showToast('Errore creazione cartella: ' + err.message, 'error'); }
     };
