@@ -128,6 +128,7 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <button id="btn-sync-dm-mobile" class="px-2.5 py-1.5 rounded-xl bg-sky-600/25 border border-sky-500/40 text-sky-300 text-xs font-semibold touch-btn" title="Sincronizza Browser DM (Drive)">🔄</button>
         <button id="btn-cloud-push-mobile" class="px-2.5 py-1.5 rounded-xl bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 text-xs font-semibold touch-btn" title="Pubblica ai Giocatori (1 JSON)">☁️</button>
         <button id="btn-open-toolkit-mobile" class="px-3 py-1.5 rounded-xl bg-mystic-600/30 border border-mystic-500/50 text-mystic-300 text-xs font-semibold touch-btn">🎲 Strumenti</button>
         <span id="mobile-player-badge" class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-obsidian-800 text-slate-400 border border-obsidian-700">Display Chiuso</span>
@@ -169,6 +170,10 @@
             <span class="flex items-center gap-2">🎲 Strumenti DM</span>
             <span class="text-[10px] px-1.5 py-0.5 rounded bg-obsidian-950/70 text-gold-400">T</span>
           </button>
+          <button id="btn-sync-dm-desktop" class="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 border border-sky-500/40 text-sky-300 text-xs font-semibold transition-all touch-btn">
+            <span>🔄 Sync Browser DM</span>
+            <span class="text-[10px] opacity-80">Drive</span>
+          </button>
           <button id="btn-cloud-push-desktop" class="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 text-xs font-semibold transition-all touch-btn">
             <span>☁️ Aggiorna App Giocatori</span>
             <span class="text-[10px] opacity-80">1 JSON</span>
@@ -181,6 +186,10 @@
       </nav>
 
       <div class="p-4 border-t border-obsidian-700 space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-400">Sync Browser DM</span>
+          <span id="sidebar-dm-sync-status" class="text-sky-400 font-medium">Avvio...</span>
+        </div>
         <div class="flex items-center justify-between">
           <span class="text-slate-400">Archivio Locale</span>
           <span class="flex items-center gap-1.5 text-emerald-400 font-medium"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>IndexedDB</span>
@@ -1149,24 +1158,25 @@
         if (!user) throw new Error('Autenticazione anonima non riuscita');
         const snap = await getDoc(PUBLIC_DOC_REF);
         if (!snap.exists()) return null;
-        const raw = snap.data();
+        const d = snap.data();
         return {
-          updatedAt: raw.updatedAt || '',
-          data: JSON.parse(raw.payloadJson || '{}')
+          updatedAt: d.updatedAt || '',
+          data: JSON.parse(d.payloadJson || '{}')
         };
       },
-      // Listener su 1 singolo documento (consuma 1 lettura solo quando il Master pubblica aggiornamenti)
       async subscribePublicSnapshot(cb) {
         await ensureAuth();
         return onSnapshot(PUBLIC_DOC_REF, (snap) => {
           if (!snap.exists()) return;
-          const raw = snap.data();
           try {
-            cb({ updatedAt: raw.updatedAt || '', data: JSON.parse(raw.payloadJson || '{}') });
+            const d = snap.data();
+            cb({
+              updatedAt: d.updatedAt || '',
+              data: JSON.parse(d.payloadJson || '{}')
+            });
           } catch (_) {}
         }, () => {});
       },
-      // Hub unico JSON per: PG occupati, nuovi PG creati dai giocatori, messaggi e notifiche
       async getHub() {
         await ensureAuth();
         const snap = await getDoc(HUB_DOC_REF);
@@ -1513,6 +1523,17 @@
     // =========================================================================
     // 3. STATO
     // =========================================================================
+    const OBSIDIAN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJGKc-bklRTqHLRx32klcVRvUZjHHRDIXXzIJ4t6G2pfHNdP2DxY3Hg2JFQv871AN5vA/exec';
+
+    const DEVICE_CLIENT_ID = (() => {
+      let id = localStorage.getItem('schermodm_client_id');
+      if (!id) {
+        id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        localStorage.setItem('schermodm_client_id', id);
+      }
+      return id;
+    })();
+
     const defaultState = {
       audioQueue: [],
       autoAdvanceQueue: false,
@@ -1585,7 +1606,21 @@
       }
     };
 
-    let appState = JSON.parse(localStorage.getItem('grimorio_dm_state') || 'null') || defaultState;
+    const _rawStoredState = localStorage.getItem('grimorio_dm_state');
+    let appState = JSON.parse(_rawStoredState || 'null') || JSON.parse(JSON.stringify(defaultState));
+
+    function isOnlyDemoState(st) {
+      if (!st || !Array.isArray(st.campaigns)) return true;
+      if (st.campaigns.length !== 1) return false;
+      const c = st.campaigns[0];
+      return c.id === 'camp_demo'
+        && c.name === 'La Corona di Cenere'
+        && (c.pcs || []).length === 1
+        && c.pcs[0].id === 'pc_1'
+        && (c.npcs || []).length === 1
+        && c.npcs[0].id === 'npc_1'
+        && (st.infoBoard || []).length <= 1;
+    }
 
     function normalizeState() {
       if (!Array.isArray(appState.audioQueue)) appState.audioQueue = [];
@@ -1598,6 +1633,10 @@
       if (!appState.toolkit) appState.toolkit = { scratchpad: '', initiative: [], round: 1, turnIndex: 0, diceLog: [] };
       if (!Array.isArray(appState.toolkit.initiative)) appState.toolkit.initiative = [];
       if (!Array.isArray(appState.toolkit.diceLog)) appState.toolkit.diceLog = [];
+      if (typeof appState.stateUpdatedAt !== 'number') {
+        // Se è un browser vergine o con la sola demo intatta, timestamp 0 così scarica subito i dati reali da Drive
+        appState.stateUpdatedAt = (!_rawStoredState || isOnlyDemoState(appState)) ? 0 : Date.now();
+      }
 
       appState.campaigns.forEach(c => {
         if (c.system === 'D&D 5e') c.system = 'D&D 5e 2014';
@@ -1625,7 +1664,191 @@
       }
     }
     normalizeState();
-    const saveState = () => localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
+
+    let dmSyncPushTimer = null;
+    let dmSyncInFlight = false;
+    let dmSyncPollTimer = null;
+
+    function setDmSyncStatus(text, colorClass = 'text-emerald-400 font-medium') {
+      const el = document.getElementById('sidebar-dm-sync-status');
+      if (el) { el.textContent = text; el.className = colorClass; }
+    }
+
+    function saveState(opts = {}) {
+      if (!opts.keepTimestamp) {
+        appState.stateUpdatedAt = Date.now();
+      }
+      localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
+      if (!opts.skipRemote && typeof scheduleMasterDrivePush === 'function') {
+        scheduleMasterDrivePush();
+      }
+    }
+
+    // Estrae lo stato gestionale del DM da sincronizzare tra tutti i browser (lascia offline/locale l'audio di ciascun dispositivo)
+    function extractMasterSyncPayload() {
+      return {
+        campaigns: appState.campaigns,
+        activeCampaignId: appState.activeCampaignId,
+        infoBoard: appState.infoBoard,
+        obsidianVault: appState.obsidianVault,
+        toolkit: appState.toolkit
+      };
+    }
+
+    function applyMasterSyncPayload(remoteState, remoteTs, silent = false) {
+      if (!remoteState || typeof remoteState !== 'object') return;
+      if (Array.isArray(remoteState.campaigns)) appState.campaigns = remoteState.campaigns;
+      if (typeof remoteState.activeCampaignId === 'string') appState.activeCampaignId = remoteState.activeCampaignId;
+      if (Array.isArray(remoteState.infoBoard)) appState.infoBoard = remoteState.infoBoard;
+      if (remoteState.obsidianVault && typeof remoteState.obsidianVault === 'object') appState.obsidianVault = remoteState.obsidianVault;
+      if (remoteState.toolkit && typeof remoteState.toolkit === 'object') appState.toolkit = remoteState.toolkit;
+      appState.stateUpdatedAt = Number(remoteTs || Date.now());
+      normalizeState();
+      saveState({ skipRemote: true, keepTimestamp: true });
+
+      // Ridisegna le viste gestionali senza toccare la riproduzione audio o il display in corso
+      renderCampaigns();
+      renderInfoBoard();
+      renderObsidianFolderSelect();
+      updateVaultKeywordsBadge();
+      const scratch = document.getElementById('dm-scratchpad');
+      if (scratch && document.activeElement !== scratch) scratch.value = appState.toolkit.scratchpad || '';
+      renderDiceLog();
+      renderInitiative();
+      if (!silent) {
+        showToast('🔄 Schermo DM allineato con l\'ultimo salvataggio!', 'success');
+      }
+    }
+
+    function scheduleMasterDrivePush() {
+      setDmSyncStatus('Salvataggio...', 'text-gold-400 font-semibold');
+      if (dmSyncPushTimer) clearTimeout(dmSyncPushTimer);
+      dmSyncPushTimer = setTimeout(() => {
+        pushMasterStateToDrive(true);
+      }, 1500);
+    }
+
+    async function pushMasterStateToDrive(silent = true) {
+      if (typeof OBSIDIAN_SCRIPT_URL === 'undefined' || !OBSIDIAN_SCRIPT_URL) return false;
+      if (dmSyncInFlight) {
+        scheduleMasterDrivePush();
+        return false;
+      }
+      dmSyncInFlight = true;
+      setDmSyncStatus('Invio Drive...', 'text-gold-400 font-semibold');
+      try {
+        const ts = appState.stateUpdatedAt || Date.now();
+        appState.stateUpdatedAt = ts;
+        localStorage.setItem('grimorio_dm_state', JSON.stringify(appState));
+
+        const res = await fetch(OBSIDIAN_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'saveMasterState',
+            updatedAt: ts,
+            deviceId: DEVICE_CLIENT_ID,
+            state: extractMasterSyncPayload()
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Errore salvataggio sync DM');
+        const hhmm = new Date(ts).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        setDmSyncStatus(`Allineato (${hhmm})`, 'text-emerald-400 font-medium');
+        if (!silent) showToast('Stato del Master salvato e allineato su Drive!', 'success');
+        return true;
+      } catch (err) {
+        setDmSyncStatus('Offline / Errore', 'text-amber-400 font-medium');
+        if (!silent) showToast('Errore sync Drive (aggiorna Codice.gs su Apps Script): ' + err.message, 'error');
+        return false;
+      } finally {
+        dmSyncInFlight = false;
+      }
+    }
+
+    async function syncMasterStateWithDrive({ manual = false, onlyCheckFirst = false } = {}) {
+      if (typeof OBSIDIAN_SCRIPT_URL === 'undefined' || !OBSIDIAN_SCRIPT_URL) return;
+      if (dmSyncInFlight) return;
+      // Non interrompere la digitazione durante il polling automatico in background
+      if (!manual && onlyCheckFirst && document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        return;
+      }
+      dmSyncInFlight = true;
+      if (manual) setDmSyncStatus('Controllo...', 'text-sky-400 font-semibold');
+
+      try {
+        const localTs = Number(appState.stateUpdatedAt || 0);
+
+        if (onlyCheckFirst) {
+          const chkRes = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=checkMasterState`);
+          const chk = await chkRes.json();
+          if (!chk.ok) throw new Error(chk.error || 'Errore check sync');
+          if (!chk.exists || Number(chk.updatedAt || 0) <= localTs) {
+            if (chk.exists) {
+              const hhmm = new Date(Number(chk.updatedAt)).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+              setDmSyncStatus(`Allineato (${hhmm})`, 'text-emerald-400 font-medium');
+            }
+            return;
+          }
+        }
+
+        const res = await fetch(`${OBSIDIAN_SCRIPT_URL}?action=loadMasterState`);
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Azione loadMasterState non disponibile (aggiorna Codice.gs)');
+
+        const remoteTs = Number(data.updatedAt || 0);
+        if (data.exists && data.state && remoteTs > localTs) {
+          applyMasterSyncPayload(data.state, remoteTs, !manual && localTs === 0);
+          const hhmm = new Date(remoteTs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+          setDmSyncStatus(`Allineato (${hhmm})`, 'text-emerald-400 font-medium');
+        } else if ((!data.exists || localTs > remoteTs) && localTs > 0) {
+          dmSyncInFlight = false;
+          await pushMasterStateToDrive(!manual);
+          return;
+        } else {
+          const refTs = Math.max(localTs, remoteTs);
+          const hhmm = refTs ? new Date(refTs).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+          setDmSyncStatus(hhmm ? `Allineato (${hhmm})` : 'Allineato', 'text-emerald-400 font-medium');
+          if (manual) showToast('Tutti i browser sono già allineati!', 'info');
+        }
+      } catch (err) {
+        setDmSyncStatus('Sync non attivo', 'text-amber-400 font-medium');
+        if (manual) showToast('Errore sincronizzazione browser DM: ' + err.message, 'error');
+      } finally {
+        dmSyncInFlight = false;
+      }
+    }
+
+    function initMasterBrowserSync() {
+      const btnDesk = document.getElementById('btn-sync-dm-desktop');
+      const btnMob = document.getElementById('btn-sync-dm-mobile');
+      if (btnDesk) btnDesk.onclick = () => syncMasterStateWithDrive({ manual: true, onlyCheckFirst: false });
+      if (btnMob) btnMob.onclick = () => syncMasterStateWithDrive({ manual: true, onlyCheckFirst: false });
+
+      // Allineamento istantaneo tra più schede aperte sullo stesso browser
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'grimorio_dm_state' && e.newValue) {
+          try {
+            const incoming = JSON.parse(e.newValue);
+            if (incoming && Number(incoming.stateUpdatedAt || 0) > Number(appState.stateUpdatedAt || 0)) {
+              applyMasterSyncPayload(incoming, incoming.stateUpdatedAt, true);
+            }
+          } catch (_) {}
+        }
+      });
+
+      // Primo allineamento all'avvio
+      syncMasterStateWithDrive({ manual: false, onlyCheckFirst: false });
+
+      // Controllo leggero quando torni sulla finestra del browser o ogni 15 secondi (solo se visibile)
+      window.addEventListener('focus', () => syncMasterStateWithDrive({ manual: false, onlyCheckFirst: true }));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncMasterStateWithDrive({ manual: false, onlyCheckFirst: true });
+      });
+      if (dmSyncPollTimer) clearInterval(dmSyncPollTimer);
+      dmSyncPollTimer = setInterval(() => {
+        if (!document.hidden) syncMasterStateWithDrive({ manual: false, onlyCheckFirst: true });
+      }, 15000);
+    }
 
     // =========================================================================
     // 3B. PUBBLICAZIONE CLOUD GIOCATORI (1 SINGOLO JSON - ZERO SEGRETI MASTER)
@@ -3137,8 +3360,6 @@
     // =========================================================================
     // 8. LIBRERIA, OBSIDIAN INTEGRATO & BACHECA INFORMAZIONI (2 COLONNE)
     // =========================================================================
-    const OBSIDIAN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzJGKc-bklRTqHLRx32klcVRvUZjHHRDIXXzIJ4t6G2pfHNdP2DxY3Hg2JFQv871AN5vA/exec';
-
     let editorCtx = { fileId: '', folderId: '', folderPath: '/Obsidian' };
     let linkModalCtx = null;
     let obsHistory = [];
@@ -3148,15 +3369,6 @@
     let lastDriveFilesCache = { subfolders: [], files: [] };
     let dmHubState = { occupiedPcs: {}, playerCreatedPcs: [], pcEdits: {}, messages: [], lastNotice: null };
     let dmSeenPlayerMsgCount = Number(localStorage.getItem('schermodm_dm_seen_msgs') || '0');
-
-    const DEVICE_CLIENT_ID = (() => {
-      let id = localStorage.getItem('schermodm_client_id');
-      if (!id) {
-        id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-        localStorage.setItem('schermodm_client_id', id);
-      }
-      return id;
-    })();
 
     function playNotifSound() {
       try {
@@ -6315,6 +6527,7 @@
         document.getElementById('dm-scratchpad').value = appState.toolkit.scratchpad || '';
         renderDiceLog();
         renderInitiative();
+        initMasterBrowserSync();
         if (window.SchermoDMCloud) initDmHubRealtime();
         else window.addEventListener('schermodm-cloud-ready', initDmHubRealtime, { once: true });
       } catch (err) {
