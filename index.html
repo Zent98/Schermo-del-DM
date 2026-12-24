@@ -680,9 +680,7 @@
     function scheduleAutoSave() {
       saveState();
       const st = document.getElementById('sidebar-dm-sync-status');
-      if (st) { st.textContent = 'In coda...'; st.className = 'text-gold-400 font-medium'; }
-      if (autoSaveTimer) clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(pushMasterState, 1200);
+      if (st) { st.textContent = 'Modifiche locali'; st.className = 'text-slate-400 font-medium'; }
     }
 
     function mergeById(localArr = [], remoteArr = [], itemMerger = null) {
