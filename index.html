@@ -1103,25 +1103,96 @@
     function renderEntityCard(ent, kind) {
       const d = ensureDnd(ent);
       const percMod = dndMod(d.abilities.sag) + (d.skills.percezione === 2 ? d.prof * 2 : (d.skills.percezione === 1 ? d.prof : 0));
+      const spAbMod = dndMod(d.abilities[d.magic.ability || 'int']);
+      const spAtk = fmtMod(spAbMod + (Number(d.prof) || 0));
+      const spDc = 8 + spAbMod + (Number(d.prof) || 0);
       const k = (sec) => `${kind}:${ent.id}:${sec}`;
       const isOpen = (sec) => openUiState.has(k(sec)) ? 'open' : '';
+
+      const filteredCatalog = SPELL_CATALOG.filter(sp => {
+        const matchLv = spellSearchLevel === 'all' || String(sp.lv) === spellSearchLevel;
+        const matchName = !spellSearchQuery || sp.name.toLowerCase().includes(spellSearchQuery.toLowerCase());
+        return matchLv && matchName;
+      });
+
       return `
         <details data-ui-key="${k('root')}" ${isOpen('root')} class="bg-obsidian-950 border ${kind==='npc'?'border-violet-500/30':'border-obsidian-800'} rounded-xl overflow-hidden">
           <summary class="px-3 py-2.5 flex items-center justify-between text-xs font-bold">
-            <span class="truncate">${esc(ent.name)} <span class="text-slate-400 font-normal">· ${esc([ent.race, ent.charClass, ent.level ? 'Liv ' + ent.level : '', ent.role].filter(Boolean).join(' '))}</span></span>
-            <span class="text-[11px] text-emerald-400 shrink-0 ml-2">PF ${d.hpCurrent}/${d.hpMax} · CA ${d.ac} · PP ${10+percMod}</span>
+            <span data-ent-summary-title="${kind}|${ent.id}" class="truncate">${esc(ent.name)} <span class="text-slate-400 font-normal">· ${esc([ent.race, ent.charClass, ent.level ? 'Liv ' + ent.level : '', ent.role].filter(Boolean).join(' '))}</span></span>
+            <span data-ent-summary-stats="${kind}|${ent.id}" class="text-[11px] text-emerald-400 shrink-0 ml-2">PF ${d.hpCurrent}/${d.hpMax} · CA ${d.ac} · PP ${10+percMod}</span>
           </summary>
-          <div class="p-3 border-t border-obsidian-800 space-y-2 text-xs">
+          <div class="p-3 border-t border-obsidian-800 space-y-3 text-xs">
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <input data-ent-field="${kind}|${ent.id}|name" value="${esc(ent.name || '')}" placeholder="Nome" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1 font-bold" />
-              <input data-ent-field="${kind}|${ent.id}|race" value="${esc(ent.race || '')}" placeholder="Razza" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" />
-              <input data-ent-field="${kind}|${ent.id}|charClass" value="${esc(ent.charClass || '')}" placeholder="Classe" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" />
-              <input type="number" data-ent-field="${kind}|${ent.id}|level" value="${esc(ent.level ?? 1)}" placeholder="Liv" class="bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1 text-center" />
+              <div class="sm:col-span-2"><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Nome</label><input data-ent-field="${kind}|${ent.id}|name" value="${esc(ent.name || '')}" placeholder="Nome" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1 font-bold" /></div>
+              <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Razza</label><input data-ent-field="${kind}|${ent.id}|race" value="${esc(ent.race || '')}" placeholder="Es. Umano, Elfo..." class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" /></div>
+              <div><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Livello</label><input type="number" min="1" max="30" data-ent-field="${kind}|${ent.id}|level" value="${esc(ent.level ?? 1)}" placeholder="Liv" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1 text-center font-bold text-gold-300" /></div>
+              <div class="sm:col-span-2"><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Classe</label><input data-ent-field="${kind}|${ent.id}|charClass" value="${esc(ent.charClass || '')}" placeholder="Es. Guerriero, Mago..." class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" /></div>
+              <div class="sm:col-span-2"><label class="block text-[9px] text-slate-400 uppercase mb-0.5">Ruolo / Giocatore / Nota</label><input data-ent-field="${kind}|${ent.id}|role" value="${esc(ent.role || '')}" placeholder="Ruolo o nome giocatore" class="w-full bg-obsidian-900 border border-obsidian-700 rounded-lg px-2 py-1" /></div>
             </div>
-            <div class="grid grid-cols-6 gap-1 text-center">
-              ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-900 rounded-lg p-1"><div class="text-[10px] text-slate-400">${ab.label}</div><input type="number" data-ent-ab="${kind}|${ent.id}|${ab.key}" value="${d.abilities[ab.key]}" class="w-full bg-transparent text-center font-bold" /></div>`).join('')}
+
+            <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-gold-400">Caratteristiche</div>
+              <div class="grid grid-cols-6 gap-1 text-center">
+                ${DND_ABILITIES.map(ab => `<div class="bg-obsidian-950 rounded-lg p-1"><div class="text-[10px] text-slate-400">${ab.label}</div><input type="number" data-ent-ab="${kind}|${ent.id}|${ab.key}" value="${d.abilities[ab.key]}" class="w-full bg-transparent text-center font-bold" /><div class="text-[10px] text-gold-400">${fmtMod(dndMod(d.abilities[ab.key]))}</div></div>`).join('')}
+              </div>
             </div>
-            <textarea data-ent-notes="${kind}|${ent.id}" rows="2" class="w-full bg-obsidian-900 rounded p-2">${esc(ent.notes)}</textarea>
+
+            <div class="bg-obsidian-900/70 border border-obsidian-800 rounded-xl p-2 space-y-1.5">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Informazioni Essenziali</div>
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 text-center">
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PF</div><div class="flex items-center justify-center gap-0.5"><input type="number" data-ent-stat="${kind}|${ent.id}|hpCurrent" value="${d.hpCurrent}" class="w-8 bg-transparent text-center font-bold text-emerald-400" /><span>/</span><input type="number" data-ent-stat="${kind}|${ent.id}|hpMax" value="${d.hpMax}" class="w-8 bg-transparent text-center font-bold" /></div></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PFT</div><input type="number" data-ent-stat="${kind}|${ent.id}|hpTemp" value="${d.hpTemp}" class="w-full bg-transparent text-center font-bold text-sky-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">CA</div><input type="number" data-ent-stat="${kind}|${ent.id}|ac" value="${d.ac}" class="w-full bg-transparent text-center font-bold text-gold-400" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Comp.</div><input type="number" data-ent-stat="${kind}|${ent.id}|prof" value="${d.prof}" class="w-full bg-transparent text-center font-bold text-mystic-300" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">Mov.</div><input data-ent-speed="${kind}|${ent.id}" value="${esc(d.speed)}" class="w-full bg-transparent text-center font-bold" /></div>
+                <div class="bg-obsidian-950 rounded-lg p-1.5"><div class="text-[9px] text-slate-400">PP</div><div class="font-bold text-gold-400">${10+percMod}</div></div>
+              </div>
+            </div>
+
+            <details data-ui-key="${k('saves')}" ${isOpen('saves')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-emerald-400">Tiri Salvezza ▾</summary><div class="grid grid-cols-3 gap-1 pt-2">${DND_ABILITIES.map(ab => `<label class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 rounded"><span class="flex items-center gap-1"><input type="checkbox" data-ent-save="${kind}|${ent.id}|${ab.key}" ${d.saves[ab.key]?'checked':''} />${ab.label}</span><span class="text-gold-300">${fmtMod(dndMod(d.abilities[ab.key])+(d.saves[ab.key]?d.prof:0))}</span></label>`).join('')}</div></details>
+
+            <details data-ui-key="${k('skills')}" ${isOpen('skills')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2">
+              <summary class="font-semibold text-mystic-300 flex justify-between"><span>Abilità (C = Comp, 2× = Doppia) ▾</span></summary>
+              <div class="space-y-2 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+                  ${DND_SKILLS.map(sk => { const lv = Number(d.skills[sk.key]||0); const tot = dndMod(d.abilities[sk.ab]) + lv * d.prof; return `<div class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 rounded"><span class="truncate">${sk.label}</span><span class="flex items-center gap-1"><button type="button" data-ent-sk="${kind}|${ent.id}|${sk.key}|1" class="px-1 rounded ${lv===1?'bg-gold-500 text-obsidian-950 font-bold':'bg-obsidian-800'}">C</button><button type="button" data-ent-sk="${kind}|${ent.id}|${sk.key}|2" class="px-1 rounded ${lv===2?'bg-mystic-500 text-white font-bold':'bg-obsidian-800'}">2×</button><span class="w-6 text-right font-mono text-gold-300">${fmtMod(tot)}</span></span></div>`; }).join('')}
+                  ${d.customSkills.map((sk, idx) => { const lv = Number(sk.level||0); const tot = dndMod(d.abilities[sk.ab||'int']) + lv * d.prof; return `<div class="flex items-center justify-between px-1.5 py-0.5 bg-obsidian-950 border border-mystic-500/30 rounded"><span class="truncate">${esc(sk.name)} <span class="text-[9px] text-slate-500 uppercase">(${sk.ab||'int'})</span></span><span class="flex items-center gap-1"><button type="button" data-ent-csk="${kind}|${ent.id}|${idx}|1" class="px-1 rounded ${lv===1?'bg-gold-500 text-obsidian-950 font-bold':'bg-obsidian-800'}">C</button><button type="button" data-ent-csk="${kind}|${ent.id}|${idx}|2" class="px-1 rounded ${lv===2?'bg-mystic-500 text-white font-bold':'bg-obsidian-800'}">2×</button><span class="w-6 text-right font-mono text-gold-300">${fmtMod(tot)}</span><button type="button" data-ent-del-csk="${kind}|${ent.id}|${idx}" class="text-red-400 text-[10px]">✕</button></span></div>`; }).join('')}
+                </div>
+                <button type="button" data-ent-add-csk="${kind}|${ent.id}" class="px-2.5 py-1 rounded bg-mystic-600/25 border border-mystic-500/40 text-mystic-300 text-[11px] font-semibold">+ Abilità Custom</button>
+              </div>
+            </details>
+
+            <details data-ui-key="${k('actions')}" ${isOpen('actions')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-gold-300">⚔️ Azioni (${d.actions.length}) ▾</summary><div class="space-y-1 pt-2">${d.actions.map((a, idx) => `<div class="grid grid-cols-3 gap-1"><input data-ent-act="${kind}|${ent.id}|${idx}|name" value="${esc(a.name)}" placeholder="Nome" class="bg-obsidian-950 rounded px-1.5 py-1" /><input data-ent-act="${kind}|${ent.id}|${idx}|atk" value="${esc(a.atk)}" placeholder="TxC" class="bg-obsidian-950 rounded px-1.5 py-1" /><input data-ent-act="${kind}|${ent.id}|${idx}|dmg" value="${esc(a.dmg)}" placeholder="Danni" class="bg-obsidian-950 rounded px-1.5 py-1" /></div>`).join('')}<button type="button" data-ent-add-act="${kind}|${ent.id}" class="text-[11px] text-gold-400">+ Aggiungi Azione</button></div></details>
+
+            <details data-ui-key="${k('magic')}" ${isOpen('magic')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2">
+              <summary class="font-semibold text-mystic-300">✨ Magia ${d.magic.enabled ? '(Attiva)' : '(Disattiva)'} ▾</summary>
+              <div class="pt-2 space-y-2">
+                <label class="flex items-center gap-2 text-[11px]"><input type="checkbox" data-ent-magic-en="${kind}|${ent.id}" ${d.magic.enabled?'checked':''} /> Abilita Sezione Magia</label>
+                ${d.magic.enabled ? `
+                  <div class="grid grid-cols-3 gap-1.5 text-center">
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Caratt.</div><select data-ent-magic-ab="${kind}|${ent.id}" class="bg-transparent font-bold text-mystic-300 text-xs">${DND_ABILITIES.map(ab => `<option value="${ab.key}" ${d.magic.ability===ab.key?'selected':''}>${ab.label}</option>`).join('')}</select></div>
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Colpire</div><div class="font-bold text-gold-400">${spAtk}</div></div>
+                    <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">CD</div><div class="font-bold text-mystic-300">${spDc}</div></div>
+                  </div>
+                  <div class="flex flex-wrap gap-1">
+                    ${d.magic.spells.map((sp, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-mystic-600/30 border border-mystic-500/40 text-[10px]"><button type="button" data-show-spell-name="${esc(sp.name)}">L${sp.lv} ${esc(sp.name)}</button><button type="button" data-ent-del-sp="${kind}|${ent.id}|${i}" class="text-red-300">✕</button></span>`).join('') || '<span class="text-[10px] text-slate-500">Nessuno. Aggiungili dall\'archivio sotto.</span>'}
+                  </div>
+                  <div class="border-t border-obsidian-800 pt-2 space-y-1.5">
+                    <div class="flex gap-1">
+                      <input data-spell-search value="${esc(spellSearchQuery)}" placeholder="🔍 Cerca magia per nome..." class="flex-1 bg-obsidian-950 rounded px-2 py-1 text-[11px]" />
+                      <select data-spell-lv class="bg-obsidian-950 rounded px-2 py-1 text-[11px]"><option value="all">Tutti i liv.</option>${[0,1,2,3,4,5,6,7,8,9].map(lv=>`<option value="${lv}" ${spellSearchLevel===String(lv)?'selected':''}>Liv ${lv}</option>`).join('')}</select>
+                    </div>
+                    <div class="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
+                      ${filteredCatalog.map(sp => `<button type="button" data-ent-add-sp="${kind}|${ent.id}|${esc(sp.name)}|${sp.lv}" class="px-2 py-0.5 rounded bg-obsidian-950 hover:bg-mystic-600/30 border border-obsidian-700 text-[10px]">+ L${sp.lv} ${esc(sp.name)}</button>`).join('') || '<span class="text-[10px] text-slate-500">Nessuna magia trovata.</span>'}
+                    </div>
+                  </div>
+                ` : ''}
+              </div>
+            </details>
+
+            <details data-ui-key="${k('notes')}" ${isOpen('notes')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-slate-300">📝 Note & Segreti Master ▾</summary><div class="space-y-2 pt-2"><textarea data-ent-notes="${kind}|${ent.id}" rows="2" placeholder="Note..." class="w-full bg-obsidian-950 rounded p-2">${esc(ent.notes)}</textarea><textarea data-ent-secrets="${kind}|${ent.id}" rows="2" placeholder="🔒 Segreti Master (solo DM)..." class="w-full bg-obsidian-950 border border-amber-500/30 rounded p-2">${esc(ent.secrets)}</textarea></div></details>
+
+            <details data-ui-key="${k('inv')}" ${isOpen('inv')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-emerald-300">🎒 Inventario (${ent.inventory.length}) ▾</summary><div class="space-y-1 pt-2">${ent.inventory.map((it, idx) => `<div class="flex justify-between bg-obsidian-950 rounded px-2 py-1"><span>${it.magical?'✨ ':''}${esc(it.name)} x${it.qty||1}</span><button type="button" data-ent-del-inv="${kind}|${ent.id}|${idx}" class="text-red-400">✕</button></div>`).join('')}<button type="button" data-ent-add-inv="${kind}|${ent.id}" class="text-[11px] text-emerald-400">+ Oggetto</button></div></details>
           </div>
         </details>`;
     }
@@ -1164,8 +1235,40 @@
         renderCampaigns(); showToast('PG sbloccato.', 'success');
       });
       box.querySelectorAll('[data-ent-field]').forEach(i => i.oninput = () => { const [k, id, field] = i.dataset.entField.split('|'); const e = findEnt(k, id); if (e) { e[field] = field === 'level' ? (parseInt(i.value, 10) || 1) : i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-speed]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSpeed.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).speed = i.value; scheduleAutoSave(); } });
       box.querySelectorAll('[data-ent-ab]').forEach(i => i.oninput = () => { const [k, id, ab] = i.dataset.entAb.split('|'); const e = findEnt(k, id); if (e) { ensureDnd(e).abilities[ab] = parseInt(i.value, 10) || 10; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-stat]').forEach(i => i.oninput = () => { const [k,id,st] = i.dataset.entStat.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e)[st] = parseInt(i.value,10)||0; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-save]').forEach(i => i.onchange = () => { const [k,id,ab] = i.dataset.entSave.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).saves[ab] = i.checked; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-sk]').forEach(b => b.onclick = () => { const [k,id,sk,lv] = b.dataset.entSk.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); d.skills[sk] = Number(d.skills[sk]) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-csk]').forEach(b => b.onclick = () => { const [k,id,idx,lv] = b.dataset.entCsk.split('|'); const e = findEnt(k,id); if (e) { const sk = ensureDnd(e).customSkills[+idx]; if (sk) { sk.level = Number(sk.level) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } } });
+      box.querySelectorAll('[data-ent-del-csk]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelCsk.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).customSkills.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-add-csk]').forEach(b => b.onclick = async () => {
+        const [k,id] = b.dataset.entAddCsk.split('|'); const e = findEnt(k,id); if (!e) return;
+        const name = await showPrompt('Nuova Abilità Custom', 'Nome dell\'abilità:'); if (!name) return;
+        const ab = (await showPrompt('Caratteristica', 'Sigla (for, cos, des, int, sag, car):', 'int') || 'int').toLowerCase();
+        ensureDnd(e).customSkills.push({ name, ab: ['for','cos','des','int','sag','car'].includes(ab) ? ab : 'int', level: 0 });
+        scheduleAutoSave(); renderCampaigns();
+      });
+      box.querySelectorAll('[data-ent-act]').forEach(i => i.oninput = () => { const [k,id,idx,f] = i.dataset.entAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions[+idx][f] = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-add-act]').forEach(b => b.onclick = () => { const [k,id] = b.dataset.entAddAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions.push({ name:'', atk:'', dmg:'', notes:'' }); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-magic-en]').forEach(i => i.onchange = () => { const [k,id] = i.dataset.entMagicEn.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.enabled = i.checked; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-magic-ab]').forEach(s => s.onchange = () => { const [k,id] = s.dataset.entMagicAb.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.ability = s.value; scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-add-sp]').forEach(b => b.onclick = () => { const [k,id,name,lv] = b.dataset.entAddSp.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); if (!d.magic.spells.some(x => x.name === name)) { d.magic.spells.push({ name, lv: Number(lv) }); scheduleAutoSave(); renderCampaigns(); } } });
+      box.querySelectorAll('[data-ent-del-sp]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelSp.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.spells.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
       box.querySelectorAll('[data-ent-notes]').forEach(i => i.oninput = () => { const [k, id] = i.dataset.entNotes.split('|'); const e = findEnt(k, id); if (e) { e.notes = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-secrets]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSecrets.split('|'); const e = findEnt(k,id); if (e) { e.secrets = i.value; scheduleAutoSave(); } });
+      box.querySelectorAll('[data-ent-add-inv]').forEach(b => b.onclick = async () => { const [k,id] = b.dataset.entAddInv.split('|'); const e = findEnt(k,id); const n = e && await showPrompt('Nuovo Oggetto', 'Nome oggetto:'); if (n) { e.inventory.push({ name: n, qty: 1, magical: false }); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-ent-del-inv]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelInv.split('|'); const e = findEnt(k,id); if (e) { e.inventory.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
+      box.querySelectorAll('[data-spell-search]').forEach(inp => inp.oninput = e => { spellSearchQuery = e.target.value; renderCampaigns(); });
+      box.querySelectorAll('[data-spell-lv]').forEach(sel => sel.onchange = e => { spellSearchLevel = e.target.value; renderCampaigns(); });
+      box.querySelectorAll('[data-show-spell-name]').forEach(b => b.onclick = () => {
+        const sp = SPELL_CATALOG.find(x => x.name === b.dataset.showSpellName);
+        if (!sp) return;
+        document.getElementById('spell-modal-title').textContent = sp.name;
+        document.getElementById('spell-modal-meta').textContent = `Livello ${sp.lv} • ${sp.school}`;
+        document.getElementById('spell-modal-desc').textContent = sp.desc;
+        document.getElementById('spell-modal').classList.remove('hidden'); document.getElementById('spell-modal').classList.add('flex');
+      });
     }
 
     // Info Giocatori
