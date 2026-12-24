@@ -938,7 +938,11 @@
 
     function renderSecondaryChannels() {
       const c = document.getElementById('secondary-channels-container');
-      c.innerHTML = (appState.secondaryChannels||[]).map((ch, idx) => {
+      if (!Array.isArray(appState.secondaryChannels) || appState.secondaryChannels.length < 5) {
+        const existing = Array.isArray(appState.secondaryChannels) ? appState.secondaryChannels : [];
+        appState.secondaryChannels = Array.from({ length: 5 }, (_, i) => existing[i] || { id: 'sec_' + i, name: 'Canale ' + (i + 1), trackId: '', trackName: '', volume: 0.5, fade: 0, eq: { low: 0, mid: 0, high: 0, rev: 0 } });
+      }
+      c.innerHTML = appState.secondaryChannels.map((ch, idx) => {
         const eq = ch.eq || { low: 0, mid: 0, high: 0, rev: 0 };
         return `
         <div class="bg-obsidian-900 border border-obsidian-700 rounded-xl p-3 space-y-2 text-xs">
