@@ -447,41 +447,34 @@
       { key: 'rapidita', label: 'Rapidità di Mano', ab: 'des' }, { key: 'religione', label: 'Religione', ab: 'int' },
       { key: 'sopravvivenza', label: 'Sopravvivenza', ab: 'sag' }, { key: 'storia', label: 'Storia', ab: 'int' }
     ];
-    const SPELL_CATALOG = [
-      { lv: 0, name: 'Dardo di Fuoco', school: 'Invocazione', desc: 'Attacco a distanza con incantesimo (36m): 1d10 danni da fuoco (scala ai liv. 5, 11, 17).' },
-      { lv: 0, name: 'Luce', school: 'Invocazione', desc: 'Un oggetto tocco emette luce intensa in un raggio di 6m per 1 ora.' },
-      { lv: 0, name: 'Mano Magica', school: 'Evocazione', desc: 'Crea una mano spettrale entro 9m per manipolare oggetti fino a 5 kg.' },
-      { lv: 1, name: 'Cura Ferite', school: 'Invocazione', desc: 'Cura 1d8 + mod. incantatore PF alla creatura toccata.' },
-      { lv: 1, name: 'Dardo Incantato', school: 'Invocazione', desc: 'Tre dardi infallibili che infliggono 1d4+1 danni da forza ciascuno.' },
-      { lv: 1, name: 'Scudo', school: 'Abiurazione', desc: 'Reazione: +5 alla CA fino all\'inizio del tuo turno successivo.' },
-      { lv: 2, name: 'Passo Velato', school: 'Evocazione', desc: 'Azione bonus: ti teletrasporti fino a 9m in uno spazio libero visibile.' },
-      { lv: 2, name: 'Invisibilità', school: 'Illusione', desc: 'Una creatura toccata diventa invisibile fino a 1 ora (concentrazione).' },
-      { lv: 3, name: 'Palla di Fuoco', school: 'Invocazione', desc: 'Esplosione in raggio 6m entro 45m: 8d6 danni da fuoco (TS Destrezza dimezza).' },
-      { lv: 3, name: 'Controincantesimo', school: 'Abiurazione', desc: 'Reazione: interrompe un incantesimo di liv. 3 o inferiore entro 18m.' }
-    ];
     const dndMod = (v) => Math.floor(((Number(v) || 10) - 10) / 2);
     const fmtMod = (n) => (n >= 0 ? '+' + n : '' + n);
 
-    function ensureDnd(pc) {
-      if (!pc.dnd) pc.dnd = {};
-      const d = pc.dnd;
-      d.abilities = { for: 10, cos: 10, des: 10, int: 10, sag: 10, car: 10, ...(d.abilities || {}) };
-      if (d.hpCurrent === undefined) d.hpCurrent = 10;
-      if (d.hpMax === undefined) d.hpMax = 10;
-      if (d.hpTemp === undefined) d.hpTemp = 0;
-      if (d.ac === undefined) d.ac = 10;
-      if (d.prof === undefined) d.prof = 2;
-      if (!d.speed) d.speed = '9m';
-      if (!d.saves) d.saves = {};
-      if (!d.skills) d.skills = {};
-      if (!Array.isArray(d.customSkills)) d.customSkills = [];
-      if (!Array.isArray(d.customStats)) d.customStats = [];
-      if (!Array.isArray(d.actions)) d.actions = [{ name: '', atk: '', dmg: '', notes: '' }, { name: '', atk: '', dmg: '', notes: '' }, { name: '', atk: '', dmg: '', notes: '' }];
-      if (!d.magic) d.magic = { enabled: false, ability: 'int', slots: {}, spells: [] };
-      if (!Array.isArray(pc.inventory)) pc.inventory = [];
-      if (typeof pc.secrets !== 'string') pc.secrets = '';
-      if (typeof pc.notes !== 'string') pc.notes = '';
-      return d;
+    function renderSpellsByLevel(spells = [], delAttrName, delPrefix = '') {
+      if (!spells || !spells.length) {
+        return '<p class="text-[10px] text-slate-500">Nessuna magia inserita.</p>';
+      }
+      const indexed = spells.map((sp, i) => ({ ...sp, _idx: i }));
+      const byLv = {};
+      indexed.forEach(sp => {
+        const lv = Number.isFinite(Number(sp.lv)) ? Number(sp.lv) : 0;
+        if (!byLv[lv]) byLv[lv] = [];
+        byLv[lv].push(sp);
+      });
+      return Object.keys(byLv).map(Number).sort((a, b) => a - b).map(lv => `
+        <div class="bg-obsidian-950/70 border border-obsidian-800 rounded-lg p-1.5 space-y-1">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-mystic-300 border-b border-obsidian-800/80 pb-0.5">${lv === 0 ? 'Trucchetti (Liv. 0)' : 'Livello ' + lv}</div>
+          <div class="space-y-1">
+            ${byLv[lv].map(sp => `
+              <div class="flex items-start justify-between gap-2 text-[11px] bg-obsidian-900/60 rounded px-2 py-1">
+                <div class="min-w-0 flex-1">
+                  <button type="button" data-show-spell-custom="${esc(sp.name)}|${lv}|${esc(sp.desc || '')}" class="font-semibold text-slate-100 hover:text-gold-300 text-left">${esc(sp.name)}</button>
+                  ${sp.desc ? `<div class="text-[10px] text-slate-400 truncate">${esc(sp.desc)}</div>` : ''}
+                </div>
+                <button type="button" ${delAttrName}="${delPrefix}${sp._idx}" class="text-red-400 hover:text-red-300 shrink-0 text-[10px]">✕</button>
+              </div>`).join('')}
+          </div>
+        </div>`).join('');
     }
 
     let activeLoadingTasks = 0;
@@ -1174,17 +1167,16 @@
                     <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Colpire</div><div class="font-bold text-gold-400">${spAtk}</div></div>
                     <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">CD</div><div class="font-bold text-mystic-300">${spDc}</div></div>
                   </div>
-                  <div class="flex flex-wrap gap-1">
-                    ${d.magic.spells.map((sp, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-mystic-600/30 border border-mystic-500/40 text-[10px]"><button type="button" data-show-spell-name="${esc(sp.name)}">L${sp.lv} ${esc(sp.name)}</button><button type="button" data-ent-del-sp="${kind}|${ent.id}|${i}" class="text-red-300">✕</button></span>`).join('') || '<span class="text-[10px] text-slate-500">Nessuno. Aggiungili dall\'archivio sotto.</span>'}
+                  <div class="space-y-1.5">
+                    ${renderSpellsByLevel(d.magic.spells, 'data-ent-del-sp', `${kind}|${ent.id}|`)}
                   </div>
                   <div class="border-t border-obsidian-800 pt-2 space-y-1.5">
                     <div class="flex gap-1">
-                      <input data-spell-search value="${esc(spellSearchQuery)}" placeholder="🔍 Cerca magia per nome..." class="flex-1 bg-obsidian-950 rounded px-2 py-1 text-[11px]" />
-                      <select data-spell-lv class="bg-obsidian-950 rounded px-2 py-1 text-[11px]"><option value="all">Tutti i liv.</option>${[0,1,2,3,4,5,6,7,8,9].map(lv=>`<option value="${lv}" ${spellSearchLevel===String(lv)?'selected':''}>Liv ${lv}</option>`).join('')}</select>
+                      <input data-ent-sp-name="${kind}|${ent.id}" placeholder="Nome magia..." class="flex-1 bg-obsidian-950 rounded px-2 py-1 text-[11px]" />
+                      <input data-ent-sp-lv="${kind}|${ent.id}" type="number" min="0" max="9" value="0" placeholder="Liv" class="w-12 bg-obsidian-950 rounded px-1 py-1 text-[11px] text-center" />
+                      <button type="button" data-ent-add-sp="${kind}|${ent.id}" class="px-2.5 py-1 rounded bg-mystic-600 text-white font-bold text-[10px]">+ Aggiungi</button>
                     </div>
-                    <div class="flex flex-wrap gap-1 max-h-28 overflow-y-auto">
-                      ${filteredCatalog.map(sp => `<button type="button" data-ent-add-sp="${kind}|${ent.id}|${esc(sp.name)}|${sp.lv}" class="px-2 py-0.5 rounded bg-obsidian-950 hover:bg-mystic-600/30 border border-obsidian-700 text-[10px]">+ L${sp.lv} ${esc(sp.name)}</button>`).join('') || '<span class="text-[10px] text-slate-500">Nessuna magia trovata.</span>'}
-                    </div>
+                    <input data-ent-sp-desc="${kind}|${ent.id}" placeholder="Descrizione / effetto (opzionale)..." class="w-full bg-obsidian-950 rounded px-2 py-1 text-[11px]" />
                   </div>
                 ` : ''}
               </div>
@@ -1225,48 +1217,48 @@
       if (npcInp) npcInp.oninput = e => { npcSearchQuery = e.target.value; renderCampaigns(); };
       box.querySelectorAll('details[data-ui-key]').forEach(det => { det.ontoggle = () => toggleUiKey(det.dataset.uiKey, det.open); });
       const findEnt = (kind, id) => (kind === 'npc' ? camp.npcs : camp.pcs).find(x => x.id === id);
-      document.getElementById('btn-add-pc').onclick = () => { const id = uid(); camp.pcs.push({ id, name: 'Nuovo PG', race: '', charClass: '', level: 1, role: '', notes: '', secrets: '', inventory: [], dnd: undefined }); openUiState.add('pc:'+id+':root'); scheduleAutoSave(); renderCampaigns(); };
-      document.getElementById('btn-add-npc').onclick = () => { const id = uid(); camp.npcs.push({ id, name: 'Nuovo PNG', race: '', charClass: '', level: 1, role: '', notes: '', secrets: '', inventory: [], dnd: undefined }); openUiState.add('npc:'+id+':root'); scheduleAutoSave(); renderCampaigns(); };
-      box.querySelectorAll('[data-unlock-pc]').forEach(btn => btn.onclick = async () => {
-        const pcId = btn.dataset.unlockPc;
-        if (appState.pcLocks) delete appState.pcLocks[pcId];
+      box.querySelectorAll('[data-ent-magic-en]').forEach(i => i.onchange = async () => {
+        const [k, id] = i.dataset.entMagicEn.split('|');
+        const e = findEnt(k, id);
+        if (!e) return;
+        if (!i.checked) {
+          const ok = await showDoubleConfirm(
+            'Disabilita Sezione Magia',
+            `Vuoi davvero disabilitare la sezione Magia per "${e.name || 'questa scheda'}"?`,
+            'Conferma definitiva: la sezione Magia verrà nascosta.'
+          );
+          if (!ok) { i.checked = true; return; }
+        }
+        ensureDnd(e).magic.enabled = i.checked;
         scheduleAutoSave();
-        try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { unlockPcId: pcId } }) }); } catch (_) {}
-        renderCampaigns(); showToast('PG sbloccato.', 'success');
+        renderCampaigns();
       });
-      box.querySelectorAll('[data-ent-field]').forEach(i => i.oninput = () => { const [k, id, field] = i.dataset.entField.split('|'); const e = findEnt(k, id); if (e) { e[field] = field === 'level' ? (parseInt(i.value, 10) || 1) : i.value; scheduleAutoSave(); } });
-      box.querySelectorAll('[data-ent-speed]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSpeed.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).speed = i.value; scheduleAutoSave(); } });
-      box.querySelectorAll('[data-ent-ab]').forEach(i => i.oninput = () => { const [k, id, ab] = i.dataset.entAb.split('|'); const e = findEnt(k, id); if (e) { ensureDnd(e).abilities[ab] = parseInt(i.value, 10) || 10; scheduleAutoSave(); } });
-      box.querySelectorAll('[data-ent-stat]').forEach(i => i.oninput = () => { const [k,id,st] = i.dataset.entStat.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e)[st] = parseInt(i.value,10)||0; scheduleAutoSave(); } });
-      box.querySelectorAll('[data-ent-save]').forEach(i => i.onchange = () => { const [k,id,ab] = i.dataset.entSave.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).saves[ab] = i.checked; scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-ent-sk]').forEach(b => b.onclick = () => { const [k,id,sk,lv] = b.dataset.entSk.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); d.skills[sk] = Number(d.skills[sk]) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-ent-csk]').forEach(b => b.onclick = () => { const [k,id,idx,lv] = b.dataset.entCsk.split('|'); const e = findEnt(k,id); if (e) { const sk = ensureDnd(e).customSkills[+idx]; if (sk) { sk.level = Number(sk.level) === Number(lv) ? 0 : Number(lv); scheduleAutoSave(); renderCampaigns(); } } });
-      box.querySelectorAll('[data-ent-del-csk]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelCsk.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).customSkills.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-ent-add-csk]').forEach(b => b.onclick = async () => {
-        const [k,id] = b.dataset.entAddCsk.split('|'); const e = findEnt(k,id); if (!e) return;
-        const name = await showPrompt('Nuova Abilità Custom', 'Nome dell\'abilità:'); if (!name) return;
-        const ab = (await showPrompt('Caratteristica', 'Sigla (for, cos, des, int, sag, car):', 'int') || 'int').toLowerCase();
-        ensureDnd(e).customSkills.push({ name, ab: ['for','cos','des','int','sag','car'].includes(ab) ? ab : 'int', level: 0 });
-        scheduleAutoSave(); renderCampaigns();
-      });
-      box.querySelectorAll('[data-ent-act]').forEach(i => i.oninput = () => { const [k,id,idx,f] = i.dataset.entAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions[+idx][f] = i.value; scheduleAutoSave(); } });
-      box.querySelectorAll('[data-ent-add-act]').forEach(b => b.onclick = () => { const [k,id] = b.dataset.entAddAct.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).actions.push({ name:'', atk:'', dmg:'', notes:'' }); scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-ent-magic-en]').forEach(i => i.onchange = () => { const [k,id] = i.dataset.entMagicEn.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.enabled = i.checked; scheduleAutoSave(); renderCampaigns(); } });
       box.querySelectorAll('[data-ent-magic-ab]').forEach(s => s.onchange = () => { const [k,id] = s.dataset.entMagicAb.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.ability = s.value; scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-ent-add-sp]').forEach(b => b.onclick = () => { const [k,id,name,lv] = b.dataset.entAddSp.split('|'); const e = findEnt(k,id); if (e) { const d = ensureDnd(e); if (!d.magic.spells.some(x => x.name === name)) { d.magic.spells.push({ name, lv: Number(lv) }); scheduleAutoSave(); renderCampaigns(); } } });
+      box.querySelectorAll('[data-ent-add-sp]').forEach(b => b.onclick = () => {
+        const [k, id] = b.dataset.entAddSp.split('|');
+        const e = findEnt(k, id);
+        if (!e) return;
+        const nameInp = box.querySelector(`[data-ent-sp-name="${k}|${id}"]`);
+        const lvInp = box.querySelector(`[data-ent-sp-lv="${k}|${id}"]`);
+        const descInp = box.querySelector(`[data-ent-sp-desc="${k}|${id}"]`);
+        const name = (nameInp?.value || '').trim();
+        if (!name) return showToast('Inserisci il nome della magia.', 'warn');
+        const lv = Math.max(0, Math.min(9, parseInt(lvInp?.value, 10) || 0));
+        const desc = (descInp?.value || '').trim();
+        ensureDnd(e).magic.spells.push({ name, lv, desc });
+        scheduleAutoSave();
+        renderCampaigns();
+      });
       box.querySelectorAll('[data-ent-del-sp]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelSp.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).magic.spells.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
       box.querySelectorAll('[data-ent-notes]').forEach(i => i.oninput = () => { const [k, id] = i.dataset.entNotes.split('|'); const e = findEnt(k, id); if (e) { e.notes = i.value; scheduleAutoSave(); } });
       box.querySelectorAll('[data-ent-secrets]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSecrets.split('|'); const e = findEnt(k,id); if (e) { e.secrets = i.value; scheduleAutoSave(); } });
       box.querySelectorAll('[data-ent-add-inv]').forEach(b => b.onclick = async () => { const [k,id] = b.dataset.entAddInv.split('|'); const e = findEnt(k,id); const n = e && await showPrompt('Nuovo Oggetto', 'Nome oggetto:'); if (n) { e.inventory.push({ name: n, qty: 1, magical: false }); scheduleAutoSave(); renderCampaigns(); } });
       box.querySelectorAll('[data-ent-del-inv]').forEach(b => b.onclick = () => { const [k,id,idx] = b.dataset.entDelInv.split('|'); const e = findEnt(k,id); if (e) { e.inventory.splice(+idx,1); scheduleAutoSave(); renderCampaigns(); } });
-      box.querySelectorAll('[data-spell-search]').forEach(inp => inp.oninput = e => { spellSearchQuery = e.target.value; renderCampaigns(); });
-      box.querySelectorAll('[data-spell-lv]').forEach(sel => sel.onchange = e => { spellSearchLevel = e.target.value; renderCampaigns(); });
-      box.querySelectorAll('[data-show-spell-name]').forEach(b => b.onclick = () => {
-        const sp = SPELL_CATALOG.find(x => x.name === b.dataset.showSpellName);
-        if (!sp) return;
-        document.getElementById('spell-modal-title').textContent = sp.name;
-        document.getElementById('spell-modal-meta').textContent = `Livello ${sp.lv} • ${sp.school}`;
-        document.getElementById('spell-modal-desc').textContent = sp.desc;
+      box.querySelectorAll('[data-show-spell-custom]').forEach(b => b.onclick = () => {
+        const [name, lv, desc] = b.dataset.showSpellCustom.split('|');
+        document.getElementById('spell-modal-title').textContent = name;
+        document.getElementById('spell-modal-meta').textContent = Number(lv) === 0 ? 'Trucchetto (Liv. 0)' : `Livello ${lv}`;
+        document.getElementById('spell-modal-desc').textContent = desc || 'Nessuna descrizione inserita.';
         document.getElementById('spell-modal').classList.remove('hidden'); document.getElementById('spell-modal').classList.add('flex');
       });
     }
@@ -1526,12 +1518,16 @@
                   <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">Colpire</div><div data-portal-sp-atk class="font-bold text-gold-400">${fmtMod(spAbModInit + (Number(d.prof)||0))}</div></div>
                   <div class="bg-obsidian-950 rounded p-1.5"><div class="text-[9px] text-slate-400">CD</div><div data-portal-sp-dc class="font-bold text-mystic-300">${8 + spAbModInit + (Number(d.prof)||0)}</div></div>
                 </div>
-                <div class="flex flex-wrap gap-1">
-                  ${(d.magic.spells||[]).map((sp, i) => `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-mystic-600/30 border border-mystic-500/40 text-[10px]">L${sp.lv} ${esc(sp.name)}<button type="button" data-portal-del-sp="${i}" class="text-red-300">✕</button></span>`).join('')}
+                <div id="portal-spells-list" class="space-y-1.5">
+                  ${renderSpellsByLevel(d.magic.spells, 'data-portal-del-sp', '')}
                 </div>
-                <div class="flex gap-1">
-                  <select id="portal-spell-pick" class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded px-2 py-1 text-[11px]">${SPELL_CATALOG.map(sp=>`<option value="${esc(sp.name)}|${sp.lv}">L${sp.lv} ${esc(sp.name)}</option>`).join('')}</select>
-                  <button type="button" id="portal-spell-add" class="px-2.5 py-1 rounded bg-mystic-600 text-white font-bold">+ Aggiungi</button>
+                <div class="border-t border-obsidian-800 pt-2 space-y-1.5">
+                  <div class="flex gap-1">
+                    <input id="portal-spell-name" placeholder="Nome magia..." class="flex-1 bg-obsidian-950 border border-obsidian-700 rounded px-2 py-1 text-[11px]" />
+                    <input id="portal-spell-lv" type="number" min="0" max="9" value="0" placeholder="Liv" class="w-12 bg-obsidian-950 border border-obsidian-700 rounded px-1 py-1 text-[11px] text-center" />
+                    <button type="button" id="portal-spell-add" class="px-2.5 py-1 rounded bg-mystic-600 text-white font-bold">+ Aggiungi</button>
+                  </div>
+                  <input id="portal-spell-desc" placeholder="Descrizione / effetto (opzionale)..." class="w-full bg-obsidian-950 border border-obsidian-700 rounded px-2 py-1 text-[11px]" />
                 </div>
               </div>
             </details>
@@ -1596,7 +1592,15 @@
           const magicEn = document.getElementById('portal-magic-en');
           const magicBody = document.getElementById('portal-magic-body');
           if (magicEn && magicBody) {
-            magicEn.addEventListener('change', () => {
+            magicEn.addEventListener('change', async () => {
+              if (!magicEn.checked) {
+                const ok = await showDoubleConfirm(
+                  'Disabilita Sezione Magia',
+                  `Vuoi davvero disabilitare la sezione Magia per "${pc.name || 'il tuo PG'}"?`,
+                  'Conferma definitiva: la sezione Magia verrà nascosta.'
+                );
+                if (!ok) { magicEn.checked = true; return; }
+              }
               d.magic.enabled = !!magicEn.checked;
               magicBody.classList.toggle('hidden', !d.magic.enabled);
               pushPortalLiveUpdate();
@@ -1605,8 +1609,27 @@
           const magicAb = document.getElementById('portal-magic-ab');
           if (magicAb) magicAb.onchange = () => { d.magic.ability = magicAb.value; pushPortalLiveUpdate(true); };
           const spellAdd = document.getElementById('portal-spell-add');
-          if (spellAdd) spellAdd.onclick = () => { const [name, lv] = document.getElementById('portal-spell-pick').value.split('|'); if (!d.magic.spells.some(x=>x.name===name)) { d.magic.spells.push({ name, lv: Number(lv) }); pushPortalLiveUpdate(true); } };
-          sheetView.querySelectorAll('[data-portal-del-sp]').forEach(btn => { btn.onclick = () => { d.magic.spells.splice(+btn.dataset.portalDelSp, 1); pushPortalLiveUpdate(true); }; });
+          if (spellAdd) spellAdd.onclick = () => {
+            const nameInp = document.getElementById('portal-spell-name');
+            const lvInp = document.getElementById('portal-spell-lv');
+            const descInp = document.getElementById('portal-spell-desc');
+            const name = (nameInp?.value || '').trim();
+            if (!name) return showToast('Inserisci il nome della magia.', 'warn');
+            const lv = Math.max(0, Math.min(9, parseInt(lvInp?.value, 10) || 0));
+            const desc = (descInp?.value || '').trim();
+            d.magic.spells.push({ name, lv, desc });
+            nameInp.value = ''; descInp.value = '';
+            pushPortalLiveUpdate();
+            renderPortalSheet();
+          };
+          sheetView.querySelectorAll('[data-portal-del-sp]').forEach(btn => { btn.onclick = () => { d.magic.spells.splice(+btn.dataset.portalDelSp, 1); pushPortalLiveUpdate(); renderPortalSheet(); }; });
+          sheetView.querySelectorAll('[data-show-spell-custom]').forEach(b => b.onclick = () => {
+            const [name, lv, desc] = b.dataset.showSpellCustom.split('|');
+            document.getElementById('spell-modal-title').textContent = name;
+            document.getElementById('spell-modal-meta').textContent = Number(lv) === 0 ? 'Trucchetto (Liv. 0)' : `Livello ${lv}`;
+            document.getElementById('spell-modal-desc').textContent = desc || 'Nessuna descrizione inserita.';
+            document.getElementById('spell-modal').classList.remove('hidden'); document.getElementById('spell-modal').classList.add('flex');
+          });
           document.getElementById('portal-inv-add').onclick = () => {
             const inp = document.getElementById('portal-inv-name');
             const name = inp.value.trim(); if (!name) return;
