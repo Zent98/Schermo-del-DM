@@ -1833,8 +1833,12 @@
             if (d.ok && d.hub) {
               let changed = false;
               if (d.hub.pcLocks) {
-                appState.pcLocks = d.hub.pcLocks;
-                changed = true;
+                const prevLocksJson = JSON.stringify(appState.pcLocks || {});
+                const nextLocksJson = JSON.stringify(d.hub.pcLocks || {});
+                if (prevLocksJson !== nextLocksJson) {
+                  appState.pcLocks = d.hub.pcLocks;
+                  changed = true;
+                }
               }
               if (Array.isArray(d.hub.messages) && d.hub.messages.length) {
                 let gotNew = false;
