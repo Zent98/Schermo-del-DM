@@ -1863,8 +1863,14 @@
                 if (camp) {
                   const idx = (camp.pcs || []).findIndex((p) => p.id === d.hub.pcUpdate.pc.id);
                   if (idx >= 0) {
-                    camp.pcs[idx] = { ...camp.pcs[idx], ...d.hub.pcUpdate.pc };
-                    changed = true;
+                    const active = document.activeElement;
+                    const isTypingInCampaigns = active &&
+                      ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName) &&
+                      active.closest('#campaigns-container');
+                    if (!isTypingInCampaigns) {
+                      camp.pcs[idx] = { ...camp.pcs[idx], ...d.hub.pcUpdate.pc };
+                      changed = true;
+                    }
                   }
                 }
               }
