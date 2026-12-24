@@ -1208,6 +1208,10 @@
             <details data-ui-key="${k('notes')}" ${isOpen('notes')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-slate-300">📝 Note & Segreti Master ▾</summary><div class="space-y-2 pt-2"><textarea data-ent-notes="${kind}|${ent.id}" rows="2" placeholder="Note..." class="w-full bg-obsidian-950 rounded p-2">${esc(ent.notes)}</textarea><textarea data-ent-secrets="${kind}|${ent.id}" rows="2" placeholder="🔒 Segreti Master (solo DM)..." class="w-full bg-obsidian-950 border border-amber-500/30 rounded p-2">${esc(ent.secrets)}</textarea></div></details>
 
             <details data-ui-key="${k('inv')}" ${isOpen('inv')} class="bg-obsidian-900/60 border border-obsidian-800 rounded-xl p-2"><summary class="font-semibold text-emerald-300">🎒 Inventario (${ent.inventory.length}) ▾</summary><div class="space-y-1 pt-2">${ent.inventory.map((it, idx) => `<div class="flex justify-between bg-obsidian-950 rounded px-2 py-1"><span>${it.magical?'✨ ':''}${esc(it.name)} x${it.qty||1}</span><button type="button" data-ent-del-inv="${kind}|${ent.id}|${idx}" class="text-red-400">✕</button></div>`).join('')}<button type="button" data-ent-add-inv="${kind}|${ent.id}" class="text-[11px] text-emerald-400">+ Oggetto</button></div></details>
+
+            <div class="pt-2 border-t border-obsidian-800 flex justify-end">
+              <button type="button" data-ent-save-btn="${kind}|${ent.id}" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold touch-btn">💾 Salva</button>
+            </div>
           </div>
         </details>`;
     }
@@ -1246,9 +1250,36 @@
       box.querySelectorAll('[data-unlock-pc]').forEach(btn => btn.onclick = async () => {
         const pcId = btn.dataset.unlockPc;
         if (appState.pcLocks) delete appState.pcLocks[pcId];
-        scheduleAutoSave();
-        try { await fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { unlockPcId: pcId } }) }); } catch (_) {}
-        renderCampaigns(); showToast('PG sbloccato.', 'success');
+        saveState();
+        renderCampaigns();
+        try {
+          await fetch(OBSIDIAN_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'savePlayerHub', hub: { unlockPcId: pcId, pcLocks: appState.pcLocks || {} } })
+          });
+        } catch (_) {}
+        showToast('PG sbloccato: un altro giocatore può ora entrarci.', 'success');
+      });
+      box.querySelectorAll('[data-ent-save-btn]').forEach(btn => btn.onclick = async () => {
+        const [k, id] = btn.dataset.entSaveBtn.split('|');
+        const e = findEnt(k, id);
+        if (!e) return;
+        saveState();
+        btn.textContent = 'Salvataggio...';
+        try {
+          await pushMasterState();
+          if (k === 'pc') {
+            await fetch(OBSIDIAN_SCRIPT_URL, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'savePlayerHub', hub: { pcUpdate: { campaignId: camp.id, pc: e } } })
+            });
+          }
+          showToast(`"${e.name || 'Scheda'}" salvata e sincronizzata!`, 'success');
+        } catch (_) {
+          showToast('Salvato in locale (Drive offline).', 'warn');
+        } finally {
+          btn.textContent = '💾 Salva';
+        }
       });
       box.querySelectorAll('[data-ent-field]').forEach(i => i.oninput = () => { const [k, id, field] = i.dataset.entField.split('|'); const e = findEnt(k, id); if (e) { e[field] = field === 'level' ? (parseInt(i.value, 10) || 1) : i.value; scheduleAutoSave(); } });
       box.querySelectorAll('[data-ent-speed]').forEach(i => i.oninput = () => { const [k,id] = i.dataset.entSpeed.split('|'); const e = findEnt(k,id); if (e) { ensureDnd(e).speed = i.value; scheduleAutoSave(); } });
@@ -1698,6 +1729,10 @@
             <div class="bg-obsidian-900 border border-emerald-500/30 rounded-2xl p-4 space-y-2">
               <h3 class="text-xs font-bold uppercase text-emerald-400">📢 Info dal Master</h3>
               ${pubInfo.map(i => `<div class="bg-obsidian-950 rounded-lg p-2.5 text-xs"><div class="font-bold text-slate-100">${esc(i.title)}</div><div class="text-slate-400 mt-0.5">${esc(i.content || '')}</div></div>`).join('') || '<p class="text-xs text-slate-500">Nessuna informazione pubblica.</p>'}
+            </div>
+
+            <div class="sticky bottom-3 z-20 flex justify-end">
+              <button type="button" id="portal-btn-save-pc" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-2xl touch-btn">💾 Salva Scheda</button>
             </div>`;
 
           document.getElementById('portal-edit-name').oninput = e => { pc.name = e.target.value; pushPortalLiveUpdate(); };
@@ -1719,70 +1754,39 @@
           const addActBtn = document.getElementById('portal-add-act');
           if (addActBtn) addActBtn.onclick = () => { d.actions.push({ name:'', atk:'', dmg:'', notes:'' }); pushPortalLiveUpdate(true); };
           const magicEn = document.getElementById('portal-magic-en');
-          const magicBody = document.getElementById('portal-magic-body');
-          if (magicEn && magicBody) {
-            magicEn.addEventListener('change', async () => {
-              if (!magicEn.checked) {
-                const ok = await showDoubleConfirm(
-                  'Disabilita Sezione Magia',
-                  `Vuoi davvero disabilitare la sezione Magia per "${pc.name || 'il tuo PG'}"?`,
-                  'Conferma definitiva: la sezione Magia verrà nascosta.'
-                );
-                if (!ok) { magicEn.checked = true; return; }
-              }
-              d.magic.enabled = !!magicEn.checked;
-              magicBody.classList.toggle('hidden', !d.magic.enabled);
-              pushPortalLiveUpdate();
-            });
-          }
-          const magicAb = document.getElementById('portal-magic-ab');
-          if (magicAb) magicAb.onchange = () => { d.magic.ability = magicAb.value; pushPortalLiveUpdate(true); };
-          const spellAdd = document.getElementById('portal-spell-add');
-          if (spellAdd) spellAdd.onclick = () => {
-            const nameInp = document.getElementById('portal-spell-name');
-            const lvInp = document.getElementById('portal-spell-lv');
-            const descInp = document.getElementById('portal-spell-desc');
-            const name = (nameInp?.value || '').trim();
-            if (!name) return showToast('Inserisci il nome della magia.', 'warn');
-            const lv = Math.max(0, Math.min(9, parseInt(lvInp?.value, 10) || 0));
-            const desc = (descInp?.value || '').trim();
-            d.magic.spells.push({ name, lv, desc });
-            nameInp.value = ''; descInp.value = '';
-            pushPortalLiveUpdate();
-            renderPortalSheet();
-          };
-          sheetView.querySelectorAll('[data-portal-del-sp]').forEach(btn => { btn.onclick = () => { d.magic.spells.splice(+btn.dataset.portalDelSp, 1); pushPortalLiveUpdate(); renderPortalSheet(); }; });
-          sheetView.querySelectorAll('[data-show-spell-custom]').forEach(b => b.onclick = () => {
-            const [name, lv, desc] = b.dataset.showSpellCustom.split('|');
-            document.getElementById('spell-modal-title').textContent = name;
-            document.getElementById('spell-modal-meta').textContent = Number(lv) === 0 ? 'Trucchetto (Liv. 0)' : `Livello ${lv}`;
-            document.getElementById('spell-modal-desc').textContent = desc || 'Nessuna descrizione inserita.';
-            document.getElementById('spell-modal').classList.remove('hidden'); document.getElementById('spell-modal').classList.add('flex');
-          });
-          document.getElementById('portal-inv-add').onclick = () => {
-            const inp = document.getElementById('portal-inv-name');
-            const name = inp.value.trim(); if (!name) return;
-            pc.inventory.push({ name, qty: 1, magical: false });
-            inp.value = '';
-            pushPortalLiveUpdate(true);
-          };
-          sheetView.querySelectorAll('[data-portal-del-inv]').forEach(btn => { btn.onclick = () => { pc.inventory.splice(+btn.dataset.portalDelInv, 1); pushPortalLiveUpdate(true); }; });
-          document.getElementById('portal-chat-send').onclick = () => {
-            const inp = document.getElementById('portal-chat-input');
-            const text = inp.value.trim(); if (!text) return;
-            const target = document.getElementById('portal-chat-target').value;
-            const msg = { id: uid(), fromPcId: pc.id, toPcId: target === 'all' ? 'all' : target, pcId: target === 'all' ? 'all' : (target === 'dm' ? pc.id : target), sender: 'player', senderName: pc.name, text, createdAt: Date.now() };
-            portalHub.messages = portalHub.messages || [];
-            portalHub.messages.push(msg);
-            inp.value = '';
-            renderPortalSheet();
-            fetch(OBSIDIAN_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'savePlayerHub', hub: { messages: [msg] } }) }).catch(() => {});
+          const portalSaveBtn = document.getElementById('portal-btn-save-pc');
+          if (portalSaveBtn) portalSaveBtn.onclick = async () => {
+            portalSaveBtn.textContent = 'Salvataggio...';
+            try {
+              await fetch(OBSIDIAN_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'savePlayerHub', hub: { pcUpdate: { campaignId: camp.id, pc } } })
+              });
+              showToast(`"${pc.name}" salvato e inviato al Master!`, 'success');
+            } catch (_) {
+              showToast('Errore di rete durante il salvataggio.', 'error');
+            } finally {
+              portalSaveBtn.textContent = '💾 Salva Scheda';
+            }
           };
         }
 
         campSel.onchange = e => { selCampId = e.target.value; selPcId = ''; sheetView.classList.add('hidden'); btnSwitch.classList.add('hidden'); selectorBox.classList.remove('hidden'); renderPortalSelector(); };
         document.getElementById('portal-btn-refresh').onclick = loadPortalData;
-        btnSwitch.onclick = () => { sheetView.classList.add('hidden'); btnSwitch.classList.add('hidden'); selectorBox.classList.remove('hidden'); renderPortalSelector(); };
+        btnSwitch.onclick = async () => {
+          const prevPcId = selPcId;
+          selPcId = '';
+          if (prevPcId && portalHub.pcLocks && portalHub.pcLocks[prevPcId]) {
+            delete portalHub.pcLocks[prevPcId];
+            try {
+              await fetch(OBSIDIAN_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'savePlayerHub', hub: { unlockPcId: prevPcId, pcLocks: portalHub.pcLocks } })
+              });
+            } catch (_) {}
+          }
+          sheetView.classList.add('hidden'); btnSwitch.classList.add('hidden'); selectorBox.classList.remove('hidden'); renderPortalSelector();
+        };
         document.getElementById('portal-btn-open-create').onclick = () => createBox.classList.remove('hidden');
         document.getElementById('portal-create-cancel').onclick = () => createBox.classList.add('hidden');
         document.getElementById('portal-create-submit').onclick = () => {
